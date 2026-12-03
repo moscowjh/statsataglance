@@ -20,55 +20,61 @@ What is fetched, and why each piece:
                                 computed from. Cached on disk forever: a final
                                 box score does not change.
 
-URL rule (docs/data-sources.md): nothing here hand-builds an ESPN host. The
-adapter `sag.adapters.espn` has scoreboard and summary builders only, so the
-three team-level builders below live in this site script and are anchored on
-`espn.ESPN_ORIGIN` — the same env-var switch every other caller uses. If they
-prove out they belong in the adapter (noted in the prototype README as a core/
-change, deliberately NOT made here).
+URL rule (docs/data-sources.md): nothing here builds an ESPN URL. Every
+request goes through `sag.adapters.espn.get()`, which owns the host list,
+retries and failover (`ESPN_ORIGIN`).
+
+Fail loud (2026-12-03, statsataglance-docs/espn-failover-plan-2026-12-03.md).
+Before this, every error was swallowed and the script always exited 0, so a
+full ESPN outage would have deployed a site with no teams. Now data is split:
+
+    REQUIRED     each Ivy team's info, roster and this-season schedule, and
+                 the box score of every completed game on an Ivy schedule.
+                 Any of these missing -> exit 1, so the workflow never
+                 reaches the deploy step and yesterday's site stays up.
+    BEST-EFFORT  opponents' info, rosters and schedules, last season's Ivy
+                 schedules, and box scores of opponent-only games. Failures
+                 are listed at the end; one bad non-conference opponent must
+                 not keep the whole site stale.
+
+`ALLOW_PARTIAL=1` (the "allow_partial" box on Run workflow) downgrades a
+required failure to a warning, for the day a gap beats not shipping.
 
 Usage:
     .venv/bin/python sites/ivy/fetch_data.py
 """
 
 import json
+import os
 import sys
 import time
+import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
 from sag.adapters import espn
 
 from config import (ESPN_LEAGUE, IVY, IVY_TEAMS, PREV_SEASON)
 
-# ── URL builders (site-local; see module docstring) ─────────────────────────
-_BASE = f"/apis/site/v2/sports/basketball/{ESPN_LEAGUE}"
-
-
-def team_url(team_id):
-    return f"{espn.ESPN_ORIGIN}{_BASE}/teams/{team_id}"
-
-
-def schedule_url(team_id, season):
-    return f"{espn.ESPN_ORIGIN}{_BASE}/teams/{team_id}/schedule?season={season}"
-
-
-def roster_url(team_id):
-    return f"{espn.ESPN_ORIGIN}{_BASE}/teams/{team_id}/roster"
-
-
 RAW = IVY.data_dir / "raw"
 DIRS = {k: RAW / k for k in ("teams", "schedules", "rosters", "summaries")}
 
+# What failed, by tier. Appended from worker threads (list.append is atomic).
+FAILED = {"required": [], "best_effort": []}
 
-def get(url, tries=3):
-    for i in range(tries):
-        try:
-            return espn.fetch_json(url)
-        except Exception as e:  # noqa: BLE001 — report and retry, then give up
-            if i == tries - 1:
-                print(f"  ! {url}: {e}", file=sys.stderr)
-                return None
-            time.sleep(1.5 * (i + 1))
+
+def get(path, what, required):
+    """One ESPN read. Returns the payload, or None after recording why."""
+    try:
+        return espn.get(path)
+    except urllib.error.HTTPError as e:
+        why = f"HTTP {e.code}"
+    except espn.EspnUnavailable:
+        why = "all ESPN hosts failed"
+    except Exception as e:  # noqa: BLE001 — recorded, and fatal if required
+        why = f"{type(e).__name__}: {e}"
+    FAILED["required" if required else "best_effort"].append(f"{what}: {why}")
+    sys.stderr.write(f"  ! {what}: {why}\n")
+    return None
 
 
 def save(path, payload):
@@ -101,7 +107,9 @@ def main():
 
     def fetch_sched(args):
         tid, season = args
-        payload = get(schedule_url(tid, season))
+        required = tid in IVY_TEAMS and season == IVY.season
+        payload = get(espn.schedule_path(ESPN_LEAGUE, tid, season),
+                      f"schedule {tid} {season}", required)
         if payload is not None:
             save(DIRS["schedules"] / f"{tid}_{season}.json", payload)
         return (tid, season), payload
@@ -125,10 +133,12 @@ def main():
 
     # 3. Team info + rosters for everyone.
     def fetch_team(tid):
-        info = get(team_url(tid))
+        required = tid in IVY_TEAMS
+        info = get(espn.team_path(ESPN_LEAGUE, tid), f"team {tid}", required)
         if info is not None:
             save(DIRS["teams"] / f"{tid}.json", info)
-        roster = get(roster_url(tid))
+        roster = get(espn.roster_path(ESPN_LEAGUE, tid), f"roster {tid}",
+                     required)
         if roster is not None:
             save(DIRS["rosters"] / f"{tid}.json", roster)
         return tid, info is not None, roster is not None
@@ -139,15 +149,19 @@ def main():
 
     # 4. Summaries for every completed game of every team (this season), and
     #    for every Ivy game of either season that has not been cached.
-    want = set()
+    want, ivy_games = set(), set()
     for (tid, season), payload in sched.items():
         if season == IVY.season:
-            want.update(completed_ids(payload))
+            ids = completed_ids(payload)
+            want.update(ids)
+            if tid in IVY_TEAMS:
+                ivy_games.update(ids)
     todo = [e for e in sorted(want)
             if not (DIRS["summaries"] / f"{e}.json").exists()]
 
     def fetch_summary(eid):
-        payload = get(espn.summary_url(ESPN_LEAGUE, eid))
+        payload = get(espn.summary_path(ESPN_LEAGUE, eid), f"summary {eid}",
+                      eid in ivy_games)
         if payload is None:
             return eid, False
         # Only cache a summary the feed itself calls final; anything else is
@@ -166,13 +180,55 @@ def main():
     print(f"summaries: {len(want)} completed games, {len(todo)} fetched, "
           f"{sum(1 for r in res if not r[1])} failed")
 
+    # A required Ivy file can also be missing because its fetch never ran
+    # (e.g. an Ivy schedule failed, so its games were never discovered).
+    reported = {f.split(":")[0] for f in FAILED["required"]}
+    for tid in IVY_TEAMS:
+        for d, name, label in (
+                ("teams", f"{tid}.json", f"team {tid}"),
+                ("rosters", f"{tid}.json", f"roster {tid}"),
+                ("schedules", f"{tid}_{IVY.season}.json",
+                 f"schedule {tid} {IVY.season}")):
+            if label not in reported and not (DIRS[d] / name).exists():
+                FAILED["required"].append(f"{label}: no file written")
+
+    state = espn.failover_state()
     save(IVY.data_dir / "fetch_meta.json", {
         "fetched_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "origin": espn.ESPN_ORIGIN,
+        "origin": state["active"],      # None: every host failed
+        "failovers": state["failovers"],
         "teams": len(teams),
+        "best_effort_failures": len(FAILED["best_effort"]),
     })
     print(f"done in {time.time() - t0:.0f}s")
+    espn.report_failover()
+    return finish(all_hosts_failed=state["active"] is None)
+
+
+def finish(all_hosts_failed=False):
+    """Exit status: 1 if required data is missing, unless ALLOW_PARTIAL=1.
+    ALLOW_PARTIAL is for a gap, not an outage: if every ESPN host failed
+    there is nothing worth deploying, so it does not override that."""
+    req, opt = FAILED["required"], FAILED["best_effort"]
+    if opt:
+        print(f"\nbest-effort failures ({len(opt)}, not fatal):")
+        for f in opt:
+            print(f"  - {f}")
+    if not req:
+        return 0
+    print(f"\nREQUIRED data missing ({len(req)}):")
+    for f in sorted(set(req)):
+        print(f"  - {f}")
+    if os.environ.get("ALLOW_PARTIAL") == "1" and not all_hosts_failed:
+        print("::warning title=Ivy fetch incomplete::ALLOW_PARTIAL=1, "
+              f"building anyway with {len(set(req))} required item(s) missing")
+        return 0
+    why = ("every ESPN host failed" if all_hosts_failed
+           else f"{len(set(req))} required item(s) missing")
+    print(f"::error title=Ivy fetch incomplete::{why}; not building, "
+          "the live site is unchanged")
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

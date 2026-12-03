@@ -88,7 +88,13 @@ MERGES_JSON = CFG.data_dir / f"athlete_id_merges_{CFG.season}.json"
 # is that either host can fail. ESPN_ORIGIN is the real mitigation: switching is
 # an env var, not a deploy. Point it at another ESPN host or at the espn-proxy
 # Worker (see workers/espn-proxy/README.md), both of which mirror the same paths.
-ESPN_ORIGIN = os.environ.get("ESPN_ORIGIN", "https://site.web.api.espn.com").rstrip("/")
+#
+# Since 2026-12-03 the shared adapter (core/sag/adapters/espn.py) reads this
+# same variable as a comma-separated list with automatic failover. This file
+# does not fail over yet (it moves onto the adapter in a later PR), so it
+# takes the FIRST entry: a list set for the adapter must not break WNBA.
+ESPN_ORIGIN = (os.environ.get("ESPN_ORIGIN", "https://site.web.api.espn.com")
+               .split(",")[0].strip().rstrip("/"))
 ESPN_SCOREBOARD = f"{ESPN_ORIGIN}/apis/site/v2/sports/basketball/wnba/scoreboard"
 ESPN_SUMMARY = f"{ESPN_ORIGIN}/apis/site/v2/sports/basketball/wnba/summary"
 ESPN_STANDINGS = f"{ESPN_ORIGIN}/apis/v2/sports/basketball/wnba/standings"
