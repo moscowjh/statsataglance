@@ -15,19 +15,31 @@
 #
 # ⚠️ No `schedule:` here, on purpose. Scheduled builds on this account are
 # dispatched by the Cloudflare cron Worker (workers/cron/), because GitHub's
-# native schedule proved unreliable. The Free plan allows 5 Cron Triggers per
-# ACCOUNT; the WNBA ones were paused 2026-11-10 to free them. Adding a daily
-# Ivy dispatch is a separate change to workers/cron (deployed by hand).
+# native schedule proved unreliable. Since 2026-12-03 that Worker dispatches
+# this workflow daily at 10:07 UTC (IVY_CRON in worker.js) — a workflow_dispatch
+# run, so it looks exactly like a press of "Run workflow".
 #
 # Triggers today:
+#   - daily 10:07 UTC, via the cron Worker (workflow_dispatch)
 #   - push to main touching sites/ivy/**, core/** or this file (a merged PR)
 #   - "Run workflow" (workflow_dispatch) — the data refresh button, usable
 #     from the GitHub mobile app.
+#   - pull_request touching the same paths: a PREVIEW build. It fetches and
+#     builds with the PR's code but NEVER deploys. It prints the home and
+#     teams pages as text to the job log and run summary, plus every fetched
+#     team the build classes as non-Division I, so a change can be checked
+#     against live data before merge (the cloud dev container cannot reach
+#     ESPN, nor download artifacts).
 
 name: Ivy site build
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'sites/ivy/**'
+      - 'core/**'
+      - '.github/workflows/ivy.yml'
   push:
     branches: [main]
     paths:
@@ -38,8 +50,10 @@ on:
 permissions:
   contents: read
 
+# PR previews get their own group so they never queue behind (or hold up) a
+# real deploy.
 concurrency:
-  group: ivy-build
+  group: ivy-build-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 
 jobs:
@@ -74,7 +88,39 @@ jobs:
       - name: Build pages
         run: python sites/ivy/build_ivy_pages.py
 
+      # The home and teams pages as plain text, in the job log and the run
+      # summary, so a preview can be read from a phone (or from a dev
+      # container that cannot download artifacts) without unzipping anything.
+      - name: Preview as text (pull requests only)
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import html, re, pathlib
+          pub = pathlib.Path("sites/ivy/public")
+          for page in ("index.html", "teams/index.html"):
+              t = (pub / page).read_text()
+              t = re.sub(r"<(script|style|head)\b.*?</\1>", " ", t, flags=re.S)
+              t = re.sub(r"</(p|div|tr|h2|h3|li|dt)>", "\n", t)
+              t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+              lines = [re.sub(r"[ \t]+", " ", l).strip() for l in t.splitlines()]
+              print(f"\n## /{page.removesuffix('index.html')}\n```")
+              print("\n".join(l for l in lines if l))
+              print("```")
+          # Division I is inferred from ESPN's inconsistent group data (Team in
+          # build_ivy_pages.py). List every team ESPN does NOT file under
+          # parent "50", with its raw groups, to catch the next new quirk.
+          import json
+          print("\n## Fetched teams not filed under Division I (parent 50): check the D-I rule\n```")
+          for f in sorted(pathlib.Path("sites/ivy/data/raw/teams").glob("*.json")):
+              t = json.loads(f.read_text()).get("team") or {}
+              g = t.get("groups") or {}
+              if (g.get("parent") or {}).get("id") != "50":
+                  print(f.stem, t.get("displayName"), json.dumps(g)[:200])
+          print("```")
+          EOF
+
       - name: Deploy to Cloudflare
+        if: github.event_name != 'pull_request'
         run: npx wrangler deploy -c sites/ivy/wrangler.toml --message "Ivy site build $(date -u +'%Y-%m-%d %H:%M')"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
