@@ -42,16 +42,21 @@ compatibility_date = "2025-06-01"
 # build was removed for good. The account is now at **0 of 5** Free-plan Cron
 # Triggers; one is intended for the Ivy League site.
 #
-# RESTORE BEFORE THE 2027 SEASON (~April 2027) — replace the empty list with:
+# RESTORE BEFORE THE 2027 SEASON (~April 2027) — replace the list with this
+# (the first entry is the Ivy dispatch below; KEEP IT):
 #
-#   crons = ["17 11 * * *", "45 11 * * *", "15 13 * * *", "45 14 * * *"]
+#   crons = ["7 10 * * *", "17 11 * * *", "45 11 * * *", "15 13 * * *", "45 14 * * *"]
 #
 # then `npx wrangler deploy` from this directory. The code paths in worker.js
-# are untouched, so that one line is the whole restore. An explicit empty list
-# (not a deleted [triggers] table) is what makes `wrangler deploy` REMOVE the
-# schedules already on the deployed Worker.
+# are untouched, so that one line is the whole restore. That makes the
+# account **5 of 5**: nothing else can get a cron on the Free plan.
+#
+# ── Ivy League WBB daily build — added 2026-12-03 ──────────────────────
+# 10:07 UTC = 5:07am EST / 6:07am EDT — dispatches ivy.yml (IVY_CRON in
+# worker.js). Account: **1 of 5**. Needs a manual `npx wrangler deploy` from
+# this directory to take effect, like every change to this Worker.
 [triggers]
-crons = []
+crons = ["7 10 * * *"]
 
 # Keep logs (added 2026-09-29): with this off, a false "No run today" alert
 # left no record of what the Worker saw. Free plan retention is short but enough.

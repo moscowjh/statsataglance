@@ -8,8 +8,23 @@
 //      13:15 UTC  Same health check, second pass.
 //      14:45 UTC  Same health check, FINAL pass.
 //
-// ── PAUSED 2026-11-10 for the WNBA offseason: NO CRON TRIGGERS ───────────
-// wrangler.toml now declares `crons = []`, so NOTHING in this Worker runs on
+// ── Ivy League WBB daily build (added 2026-12-03) ───────────────────────────
+//   10:07 UTC  Dispatch "ivy.yml" (5:07am EST / 6:07am EDT), which fetches
+//              ESPN, rebuilds and deploys ivy-hoops.statsataglance.com.
+// One trigger, no health check. Every Ivy game (west-coast trips included)
+// is final by ~04:00 UTC, and a morning build also carries today's schedule
+// and rosters, so one run gives both last night's box scores and tonight's
+// game programs. While WNBA is paused this is the only live cron (1 of 5).
+// Restoring the four WNBA crons in April brings the account to 5 of 5, so an
+// Ivy health check would need a slot the Free plan does not have. A failed
+// run shows in the Actions tab and the site keeps the previous deploy. (A
+// fetch that "succeeds" with no data and deploys an EMPTY site is the ESPN
+// failover work in core/ and fetch_data.py, not this Worker's.)
+// Ivy never posts anywhere, so it has no `post` input and no dedupe guard:
+// a doubled trigger just rebuilds the same pages.
+//
+// ── PAUSED 2026-11-10 for the WNBA offseason: NO WNBA CRON TRIGGERS ───────
+// wrangler.toml declared `crons = []` (until the Ivy entry), so nothing WNBA runs on
 // a schedule — not the 11:17 dispatch, not the three health checks. The 2026
 // season ended with the Finals (late October) and an offseason daily build
 // republishes the same page every morning. Jason approved the pause
@@ -111,6 +126,10 @@ const CHECK_CRONS = [CHECK_CRON, RETRY_CRON, FINAL_CRON];
 // below is independent of the WNBA path above and shares only ghHeaders().
 const WWC_WORKFLOW = "wwc.yml";
 const WWC_REPO_PATH = "sites/wwc";
+
+// ── Ivy League WBB (added 2026-12-03) — see the header. ───────────────────
+const IVY_WORKFLOW = "ivy.yml";
+const IVY_CRON = "7 10 * * *";
 
 
 // Retired 2026-09-15 along with the 22:00 trigger: a "morning catch-up"
@@ -269,6 +288,23 @@ async function dispatchWwc(env, label = "scheduled") {
   const detail = ok
     ? `dispatched ${WWC_WORKFLOW} (${label})`
     : `${WWC_WORKFLOW} dispatch failed ${res.status}: ${await res.text()}`;
+  console.log(detail);
+  return { ok, status: res.status, detail };
+}
+
+// Ivy: same shape as dispatchWwc, and separate for the same reason. ivy.yml
+// takes no inputs, so this is a bare {ref} call.
+async function dispatchIvy(env, label = "scheduled") {
+  const url = `https://api.github.com/repos/${REPO}/actions/workflows/${IVY_WORKFLOW}/dispatches`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: ghHeaders(env),
+    body: JSON.stringify({ ref: "main" }),
+  });
+  const ok = res.ok;
+  const detail = ok
+    ? `dispatched ${IVY_WORKFLOW} (${label})`
+    : `${IVY_WORKFLOW} dispatch failed ${res.status}: ${await res.text()}`;
   console.log(detail);
   return { ok, status: res.status, detail };
 }
@@ -824,6 +860,8 @@ export default {
       // on a schedule now.
     } else if (event.cron === DISPATCH_CRON) {
       ctx.waitUntil(guardedDispatch(env, true, "11:17"));
+    } else if (event.cron === IVY_CRON) {
+      ctx.waitUntil(dispatchIvy(env, "10:07"));
     } else {
       console.log(
         `unrecognised cron "${event.cron}" — NO ACTION TAKEN. ` +
@@ -839,6 +877,7 @@ export default {
   //   &action=check&repair=1 — ...and auto-dispatch a rebuild if it's fixable
   //   &action=wwc          — fire a manual WWC build
   //   &action=wwccheck     — report on the WWC site (never emails)
+  //   &action=ivy          — fire a manual Ivy build (never posts)
   //   &action=testemail    — send a test alert email
   //
   // EVERY ACTION IS EXPLICIT, and an unrecognised one does nothing. This used
@@ -880,6 +919,8 @@ export default {
         // pass, which does. Use this to see what the check sees.
         const c = await wwcCheck(env);
         r = { ok: c.ok, detail: c.ok ? "WWC OK" : c.problems.join("; ") };
+      } else if (action === "ivy") {
+        r = await dispatchIvy(env, "manual");
       } else if (action === "testemail") {
         await sendAlert(env, "Test — WNBA stats alerts are working",
           "This is a test alert from wnba-stats-cron. If you can read this, " +
@@ -896,7 +937,7 @@ export default {
           ok: false,
           detail:
             `unknown action ${action ? `"${action}"` : "(none given)"} — ` +
-            `NO ACTION TAKEN. Valid: build, check, wwc, wwccheck, testemail. ` +
+            `NO ACTION TAKEN. Valid: build, check, wwc, wwccheck, ivy, testemail. ` +
             `A build must be asked for by name: &action=build.`,
         };
       }
@@ -930,8 +971,11 @@ export default {
       "cron is correct every day and useful on none of them.\n" +
       "It still rebuilds on any push to sites/wwc/** or core/** (wwc.yml),\n" +
       "and on demand below.\n" +
+      "\nIvy (ivy.yml -> ivy-hoops.statsataglance.com) — DAILY\n" +
+      "10:07 UTC — dispatches the daily build (5:07am EST). No health check.\n" +
+      "It also rebuilds on any push to sites/ivy/** or core/** (ivy.yml).\n" +
       "\nManual: ?key=YOUR_CRON_KEY&action=<name>\n" +
-      "        build [&post=false] | check [&repair=1] | wwc | wwccheck | testemail\n" +
+      "        build [&post=false] | check [&repair=1] | wwc | wwccheck | ivy | testemail\n" +
       "        An action is REQUIRED; an unrecognised one does nothing.\n",
       { headers: { "content-type": "text/plain; charset=utf-8" } }
     );
