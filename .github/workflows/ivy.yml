@@ -25,9 +25,11 @@
 #   - "Run workflow" (workflow_dispatch) — the data refresh button, usable
 #     from the GitHub mobile app.
 #   - pull_request touching the same paths: a PREVIEW build. It fetches and
-#     builds with the PR's code but NEVER deploys; the built site is uploaded
-#     as the "ivy-site-preview" artifact so a change can be checked against
-#     live data before merge (the cloud dev container cannot reach ESPN).
+#     builds with the PR's code but NEVER deploys. It prints the home and
+#     teams pages as text to the job log and run summary, plus every fetched
+#     team the build classes as non-Division I, so a change can be checked
+#     against live data before merge (the cloud dev container cannot reach
+#     ESPN, nor download artifacts).
 
 name: Ivy site build
 
@@ -86,14 +88,6 @@ jobs:
       - name: Build pages
         run: python sites/ivy/build_ivy_pages.py
 
-      - name: Upload preview (pull requests only)
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ivy-site-preview
-          path: sites/ivy/public/
-          retention-days: 7
-
       # The home and teams pages as plain text, in the job log and the run
       # summary, so a preview can be read from a phone (or from a dev
       # container that cannot download artifacts) without unzipping anything.
@@ -112,6 +106,16 @@ jobs:
               print(f"\n## /{page.removesuffix('index.html')}\n```")
               print("\n".join(l for l in lines if l))
               print("```")
+          # Division I classification is inferred from ESPN's group data (see
+          # Team in build_ivy_pages.py); list every team it calls non-D-I.
+          import json
+          print("\n## Fetched teams classed non-Division I\n```")
+          for f in sorted(pathlib.Path("sites/ivy/data/raw/teams").glob("*.json")):
+              t = json.loads(f.read_text()).get("team") or {}
+              g = t.get("groups") or {}
+              if (g.get("parent") or {}).get("id") != "50":
+                  print(f.stem, t.get("displayName"), json.dumps(g)[:200])
+          print("```")
           EOF
 
       - name: Deploy to Cloudflare
