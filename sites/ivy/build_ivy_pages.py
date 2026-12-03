@@ -42,7 +42,7 @@ from zoneinfo import ZoneInfo
 from sag import seo
 from sag.render import chrome
 
-from config import (D1_PARENT_GROUP, IVY, IVY_TEAMS, PREV_SEASON,
+from config import (D1_PARENT_GROUP, IVY, IVY_TEAMS, PREV_SEASON, PUBLIC,
                     SEASON_LABEL, SHORT_NAME_OVERRIDES, TZ)
 
 RAW = IVY.data_dir / "raw"
@@ -571,6 +571,15 @@ SITE_CSS = f"""\
   .draft p{{font-family:{SERIF};font-size:16.5px;line-height:1.6}}
   .draft p a{{color:var(--accent);text-decoration:none}}
   .note{{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:6px}}
+  .lede{{font-family:{SERIF};font-size:15.5px;line-height:1.5;margin:-2px 0 10px}}
+  /* "What the numbers mean" — a plain-words key, closed by default */
+  details.key{{margin-top:26px;border-top:1px solid var(--border);padding-top:10px}}
+  details.key summary{{cursor:pointer;font-size:10.5px;letter-spacing:2px;
+    text-transform:uppercase;color:var(--accent);font-weight:700}}
+  details.key dl{{display:grid;grid-template-columns:max-content 1fr;gap:5px 12px;
+    margin-top:10px;font-size:12.5px;line-height:1.45}}
+  details.key dt{{font-weight:700;white-space:nowrap}}
+  details.key dd{{margin:0;color:var(--muted)}}
   table{{border-collapse:collapse;width:100%;font-size:12.5px;
     font-variant-numeric:tabular-nums}}
   th{{color:var(--muted);text-align:left;font-weight:normal;padding:6px;
@@ -820,8 +829,7 @@ def shell(path, title, body, description, as_of, extra_js=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>{esc(title)}</title>
+{"" if PUBLIC else '<meta name="robots" content="noindex">' + chr(10)}<title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(seo.canonical_url(IVY, path))}">
 {social}
@@ -832,7 +840,7 @@ def shell(path, title, body, description, as_of, extra_js=""):
 <div class="mast">
   <div class="kick">{SEASON_LABEL} season · data through {esc(as_of)}</div>
   <h1><a href="/">Ivy League <span class="leaf">Women’s Basketball</span></a></h1>
-  <div class="brand">stats at a glance <span>· prototype</span></div>
+  <div class="brand">stats at a glance{"" if PUBLIC else " <span>· prototype</span>"}</div>
 </div>
 <nav>{nav}</nav>
 {body}
@@ -843,7 +851,12 @@ def shell(path, title, body, description, as_of, extra_js=""):
 """
 
 
-def write(path, html):
+#: Every page written this run, {path: lastmod date or None}, for the sitemap.
+PAGES = {}
+
+
+def write(path, html, lastmod=None):
+    PAGES[path] = lastmod
     p = OUT / path.strip("/") / "index.html" if path != "/" else OUT / "index.html"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(html)
@@ -952,6 +965,22 @@ def page_home(teams, S, games, now, as_of):
     today = now.astimezone(ET).date()
     yday = today - timedelta(days=1)
     body = []
+
+    # Game nights lead with tonight's programs (Jason, 2026-12-03: the
+    # audience is Ivy fans who don't follow the sport closely, and the game
+    # program is what they come for — often from the arena). The section is
+    # built first and placed by `game_night` below.
+    todays = [g for g in games if g.et_date == today]
+    game_night = any(not g.completed for g in todays)
+    if game_night:
+        n = len(todays)
+        body.append('<h2 class="sec">Tonight<span class="aside">'
+                    f'{day_label(today, long=True)}</span></h2>'
+                    f'<p class="lede">{"One Ivy game" if n == 1 else f"{n} Ivy games"} '
+                    'tonight. Tap a game for its program: every player on both '
+                    'rosters, who to watch, and how the teams compare.</p>'
+                    f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
+
     text, draft = read_ed("whats_new.md")
     if text:
         lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + 'What’s new in Ivy WBB'
@@ -978,17 +1007,18 @@ def page_home(teams, S, games, now, as_of):
                     f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
 
     # Today's games stay in "Tonight" once final (with their score), rather
-    # than vanishing until tomorrow's "Last night".
-    todays = [g for g in games if g.et_date == today]
+    # than vanishing until tomorrow's "Last night". On a game night that
+    # section is already at the top of the page.
     up = todays or [g for g in games if not g.completed and g.et_date > today]
     if up:
         d = up[0].et_date
         nxt = [g for g in up if g.et_date == d]
         head = "Tonight" if d == today else ("Tomorrow" if d == today + timedelta(1)
                                              else "Next up")
-        body.append(f'<h2 class="sec">{head}<span class="aside">'
-                    f'{day_label(d, long=True)}</span></h2>'
-                    f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
+        if not game_night:
+            body.append(f'<h2 class="sec">{head}<span class="aside">'
+                        f'{day_label(d, long=True)}</span></h2>'
+                        f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
         later = [g for g in games if not g.completed
                  and d < g.et_date <= d + timedelta(days=6)]
         if later:
@@ -1022,9 +1052,11 @@ def page_home(teams, S, games, now, as_of):
                                '<th class="n">Opp</th><th class="n">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>')
-                + '<p class="note">League play opens in January; until then the Ivy '
-                  'column reads 0-0 for everyone. PPG / Opp are per game from ESPN box '
-                  'scores.</p>')
+                + '<p class="note">W-L is the overall record; Ivy is the record in '
+                  'league games, which start in January (until then it reads 0-0 for '
+                  'everyone). PPG is points scored per game, Opp points allowed per '
+                  'game, and Diff the average margin. Strk is the current run of wins '
+                  '(W) or losses (L).</p>')
     write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
                      "\n".join(body),
                      "Scores, schedules and game programs for Ivy League women’s basketball.",
@@ -1234,26 +1266,62 @@ def roster_table(teams, S, tid, rosters):
                          f'</tr></thead><tbody>{"".join(rows)}</tbody></table>') + note), players
 
 
+# Labels in plain words (2026-12-03): the audience is Ivy fans who don't
+# follow the sport closely. Every row is per game unless it says otherwise;
+# the jargon behind each one is spelled out in GLOSSARY below.
 TAPE = [
-    ("Points per game", "ppg", f1, True),
-    ("Opp. points", "oppg", f1, False),
-    ("Scoring margin", "diff", lambda v: DASH if v is None else f"{v:+.1f}", True),
-    ("Off. rating", "ortg", f1, True),
-    ("Def. rating", "drtg", f1, False),
-    ("Pace (poss/40)", "pace", f1, None),
+    ("Points scored", "ppg", f1, True),
+    ("Points allowed", "oppg", f1, False),
+    ("Average margin", "diff", lambda v: DASH if v is None else f"{v:+.1f}", True),
+    ("Points per 100 trips", "ortg", f1, True),
+    ("Allowed per 100 trips", "drtg", f1, False),
+    ("Trips per game (pace)", "pace", f1, None),
     ("Field goal %", "fg", fpct, True),
     ("Effective FG %", "efg", fpct, True),
     ("3-point %", "tp", fpct, True),
-    ("3PA per game", "tpapg", f1, None),
+    ("3-pointers tried", "tpapg", f1, None),
     ("Free throw %", "ft", fpct, True),
     ("Rebounds", "rpg", f1, True),
-    ("Off. rebound %", "orb", fpct, True),
+    ("Own misses grabbed", "orb", fpct, True),
     ("Assists", "apg", f1, True),
     ("Turnovers", "tov", f1, False),
-    ("Opp. turnovers", "forced", f1, True),
+    ("Turnovers forced", "forced", f1, True),
     ("Steals", "spg", f1, True),
     ("Blocks", "bpg", f1, True),
 ]
+
+# The plain-words key at the foot of every program and box score. Written for
+# a fan in the stands, not an analyst: what the number is, and which way is
+# good. Keep it short; it is closed by default.
+GLOSSARY = [
+    ("PPG · RPG · APG", "Points, rebounds and assists per game."),
+    ("GP · MPG", "Games played; minutes played per game (a game is 40 minutes)."),
+    ("Yr", "Year in school: Fr, So, Jr, Sr. Gr is a graduate student — a "
+           "fifth-year player, often a transfer."),
+    ("Pos", "Position: G guard (handles the ball, shoots from outside), "
+            "F forward, C center (plays closest to the basket)."),
+    ("FG %", "Field goals: the share of shots (not free throws) that go in."),
+    ("3-point %", "The share of shots from behind the arc that go in. Each is worth three."),
+    ("Effective FG %", "Field goal % with each made three counted as one and a "
+                       "half baskets, since it is worth half as much again."),
+    ("FT %", "Free throws: unguarded one-point shots after a foul."),
+    ("Rebound", "Grabbing a missed shot. “Own misses grabbed” is the share of "
+                "a team’s own misses it rebounds, for a second try."),
+    ("Assist", "The pass that sets up a made basket."),
+    ("Turnover", "Losing the ball without a shot: a steal, a bad pass, "
+                 "stepping out of bounds."),
+    ("Trip", "One possession: a team’s turn with the ball, ending in a score, "
+             "a miss the other team rebounds, or a turnover. Counting points "
+             "per 100 trips evens out fast and slow teams; higher is better on "
+             "offense, lower on defense."),
+    ("Pace", "Trips per 40 minutes. Higher means a faster game."),
+]
+
+
+def glossary_html():
+    rows = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in GLOSSARY)
+    return (f'<details class="key"><summary>What the numbers mean</summary>'
+            f'<dl>{rows}</dl></details>')
 
 
 def tape_html(teams, S, a, b):
@@ -1288,7 +1356,7 @@ def tape_html(teams, S, a, b):
         if not t.d1:
             caveats.append(f"{esc(t.short)} is not a Division I program; ESPN carries only "
                            "its games against D-I opponents, so its figures come from those.")
-    caveats.append("Ratings are points per 100 possessions (FGA − OREB + TO + 0.44 × FTA). "
+    caveats.append("A trip is one possession (FGA − OREB + TO + 0.44 × FTA). "
                    "Accent marks the better side; bars show each side’s share.")
     return (f'<div class="tape">{"".join(rows)}</div>'
             f'<p class="note" style="text-align:center">{" ".join(caveats)}</p>')
@@ -1339,7 +1407,7 @@ def h2h_html(teams, scheds, g):
                             f'<td class="mu">{IVY_TEAMS[iv]} {where}</td></tr>')
     if not rows:
         return (f'<p class="note">No meeting between these teams in 2025–26 or so far in '
-                f'{SEASON_LABEL}. (Older history is not in this prototype’s data.)</p>')
+                f'{SEASON_LABEL}. (Older history is not in this site’s data.)</p>')
     return f'<table class="h2h"><tbody>{"".join(rows)}</tbody></table>'
 
 
@@ -1431,6 +1499,7 @@ def page_program(teams, S, rosters, scheds, g, as_of):
                           f'{teams[t].color};height:15px"></i>{tlink(teams, t, teams[t].full)}'
                           f'<span class="mu">{esc(coach(rosters, t))}</span></h3>{rost[t][0]}</div>'
                           for t in (a, h)) + '</div>')
+    body.append(glossary_html())
     title = f"{ta.short} {connector(g)} {th.short}, {g.et.strftime('%b %-d')} — game program"
     write(game_path(g), shell(game_path(g), title, "\n".join(body),
                               f"Game program: {ta.full} {connector(g)} {th.full}, "
@@ -1562,8 +1631,11 @@ def page_box(teams, S, g, box, as_of):
         for t in (a, h):
             body.append(f'<h2 class="sec">{tlink(teams, t, teams[t].full)}</h2>'
                         + player_box_table(teams, t, box[t]))
-        body.append('<p class="note">NCAA women’s box scores carry no plus-minus. '
+        body.append('<p class="note">MIN minutes · FG, 3PT, FT made-tried · OR offensive '
+                    '(own-miss) rebounds · TO turnovers · PF fouls (five and she’s out). '
+                    'NCAA women’s box scores carry no plus-minus. '
                     'A stat ESPN did not carry shows as —, never as 0.</p>')
+    body.append(glossary_html())
     w = g.home if g.home.winner else g.away
     l = g.other(w.tid)
     sc = lambda s: "" if s.score is None else f" {int(s.score)}"
@@ -1869,13 +1941,26 @@ def main():
     for g in games:
         if g.completed:
             page_box(teams, S, g, parse_box(summaries.get(g.id)), as_of)
+            PAGES[game_path(g)] = g.et_date.isoformat()  # a final never changes
             n_box += 1
         else:
             page_program(teams, S, rosters, scheds, g, as_of)
             n_prog += 1
-    # Pre-launch: block every crawler. At launch, replace with seo.write_robots()
-    # and a sitemap, and drop the per-page noindex in shell().
-    (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+    # PUBLIC (config.py) is the launch switch: robots, sitemap and the
+    # per-page noindex in shell() all follow it.
+    if PUBLIC:
+        today_iso = now.astimezone(ET).date().isoformat()
+        seo.write_sitemap(IVY, list(PAGES),
+                          {p: d or today_iso for p, d in PAGES.items()})
+        seo.write_robots(IVY)
+        drafts = [n for n in ["whats_new.md"] + [f"profiles/{x.name}" for x in
+                                                 sorted((REF / "profiles").glob("*.md"))]
+                  if read_ed(n)[1]]
+        if drafts:
+            print("WARNING: public build still carries unedited Claude drafts "
+                  "(first line <!-- draft -->): " + ", ".join(drafts))
+    else:
+        (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     print(f"{len(games)} Ivy games: {n_box} box scores, {n_prog} programs → {OUT}")
 
 

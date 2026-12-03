@@ -123,7 +123,7 @@ docs/       engineering docs, shipped with the code they govern
 build output (gitignored; every data pull rewrites ~170 game pages). Until launch the
 hostname is behind Cloudflare Access and robots.txt disallows everything. Editorial
 text lives in `sites/ivy/reference/` as Markdown that Claude drafts and Jason edits.
-No scheduled build yet — that needs a cron slot in `workers/cron/`.
+Daily build since 2026-12-03: the cron Worker dispatches `ivy.yml` at 10:07 UTC (1 of the Free plan's 5 cron slots; restoring WNBA's four in April makes it 5 of 5). PRs touching those paths get a preview build that never deploys; its output is the `ivy-site-preview` artifact. Launch is `PUBLIC = True` in `sites/ivy/config.py` (robots, sitemap, noindex) plus deleting the Access app.
 
 **Two sites, two workflows, one shared `core/`.** `build.yml` deploys
 `sites/wnba/`; `wwc.yml` deploys `sites/wwc/`. Neither can block the other,

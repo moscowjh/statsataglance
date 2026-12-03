@@ -32,6 +32,16 @@ IVY = LeagueConfig(
     accent="#5FC98E",
 )
 
+#: LAUNCH SWITCH. False = private preview: every page carries noindex,
+#: robots.txt disallows everything, no sitemap, and the masthead says
+#: "prototype". True = public: allow-all robots.txt with a Sitemap line,
+#: sitemap.xml, no noindex. Flipping it is the whole code side of launch;
+#: the other half (deleting the Cloudflare Access app) is done in the
+#: dashboard, in the same hour. Waits for the ESPN host failover
+#: (statsataglance-docs NEXT #1) — until then a failed fetch can deploy an
+#: empty site, which is harmless behind Access and not in public.
+PUBLIC = False
+
 #: ESPN league slug and the Ivy League's ESPN conference group id.
 ESPN_LEAGUE = "womens-college-basketball"
 IVY_GROUP_ID = "12"
