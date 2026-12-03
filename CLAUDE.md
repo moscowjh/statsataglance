@@ -112,18 +112,18 @@ core/       shared library, installed with `pip install -e core/`, imported as `
 sites/      one directory per site; each has its own config.py, wrangler.toml, data/, public/
               wnba/  the daily stats site      (build.yml)
               wwc/   the WWC 2026 programme    (wwc.yml) — added 2026-08-25
-              ivy/   Ivy League WBB, PRIVATE PREVIEW (ivy.yml) — added 2026-11-11
+              ivy/   Ivy League WBB, public (ivy.yml) — added 2026-11-11
 workers/    cron/ analytics/ espn-proxy/ — shared infra, NOT deployed by CI
 docs/       engineering docs, shipped with the code they govern
 ```
 
-**Ivy (added 2026-11-11, private preview).** `ivy.yml` fetches ESPN NCAAW, builds
+**Ivy (added 2026-11-11, public since the soft launch).** `ivy.yml` fetches ESPN NCAAW, builds
 `sites/ivy/public/` and deploys the `ivy-hoops` Worker on every push to main touching
 `sites/ivy/**` or `core/**`, and on "Run workflow". Unlike WWC it does NOT commit its
-build output (gitignored; every data pull rewrites ~170 game pages). Until launch the
-hostname is behind Cloudflare Access and robots.txt disallows everything. Editorial
+build output (gitignored; every data pull rewrites ~170 game pages). It was behind
+Cloudflare Access until the soft launch; indexing follows `PUBLIC` in `sites/ivy/config.py`. Editorial
 text lives in `sites/ivy/reference/` as Markdown that Claude drafts and Jason edits.
-Daily build since 2026-12-03: the cron Worker dispatches `ivy.yml` at 10:07 UTC (1 of the Free plan's 5 cron slots; restoring WNBA's four in April makes it 5 of 5). PRs touching those paths get a preview build that never deploys; it prints the home and teams pages as text in the job log and run summary. Launch is `PUBLIC = True` in `sites/ivy/config.py` (robots, sitemap, noindex) plus deleting the Access app.
+Daily build since 2026-12-03: the cron Worker dispatches `ivy.yml` at 10:07 UTC (1 of the Free plan's 5 cron slots; restoring WNBA's four in April makes it 5 of 5). PRs touching those paths get a preview build that never deploys; it prints the home and teams pages as text in the job log and run summary. 
 
 **Two sites, two workflows, one shared `core/`.** `build.yml` deploys
 `sites/wnba/`; `wwc.yml` deploys `sites/wwc/`. Neither can block the other,

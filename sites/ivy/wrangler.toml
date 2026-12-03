@@ -9,11 +9,12 @@ workers_dev = false
 [assets]
 directory = "./public"
 
-# ── PRIVATE PREVIEW (2026-11-11) ────────────────────────────────────────────
+# ── History: PRIVATE PREVIEW (2026-11-11 until the soft launch) ────────────
 # Until launch the hostname is protected by Cloudflare Access (Zero Trust →
 # Access → Applications, self-hosted, policy: Jason's email, one-time PIN).
 # Access is configured in the DASHBOARD, not here, and so is the custom
 # domain: the shared CLOUDFLARE_API_TOKEN is scoped to Workers Scripts only
 # (DEPLOY.md). Create the Access application BEFORE attaching the domain, so
 # there is no window in which the site is publicly reachable.
-# Launch = delete the Access application; nothing here changes.
+# Launch = delete the Access application; nothing here changes. (Done at the
+# soft launch, together with PUBLIC = True in config.py.)

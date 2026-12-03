@@ -11,9 +11,8 @@ fork, and importing only the shared layer —
 Everything else is this site's own components. Reads only what
 `fetch_data.py` left under `sites/ivy/data/raw/`; never touches the network.
 Writes static HTML into `sites/ivy/public/` (gitignored), which
-`.github/workflows/ivy.yml` deploys to the `ivy-hoops` Worker. PRIVATE PREVIEW
-until launch: the hostname sits behind Cloudflare Access, every page carries
-`noindex`, and robots.txt disallows everything.
+`.github/workflows/ivy.yml` deploys to the `ivy-hoops` Worker. PUBLIC since the
+soft launch: `config.PUBLIC` controls robots.txt, the sitemap and noindex.
 
 Pages:
     /                   Home — draft narrative, last night, tonight/next, the eight
