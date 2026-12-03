@@ -94,6 +94,26 @@ jobs:
           path: sites/ivy/public/
           retention-days: 7
 
+      # The home and teams pages as plain text, in the job log and the run
+      # summary, so a preview can be read from a phone (or from a dev
+      # container that cannot download artifacts) without unzipping anything.
+      - name: Preview as text (pull requests only)
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import html, re, pathlib
+          pub = pathlib.Path("sites/ivy/public")
+          for page in ("index.html", "teams/index.html"):
+              t = (pub / page).read_text()
+              t = re.sub(r"<(script|style|head)\b.*?</\1>", " ", t, flags=re.S)
+              t = re.sub(r"</(p|div|tr|h2|h3|li|dt)>", "\n", t)
+              t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+              lines = [re.sub(r"[ \t]+", " ", l).strip() for l in t.splitlines()]
+              print(f"\n## /{page.removesuffix('index.html')}\n```")
+              print("\n".join(l for l in lines if l))
+              print("```")
+          EOF
+
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request'
         run: npx wrangler deploy -c sites/ivy/wrangler.toml --message "Ivy site build $(date -u +'%Y-%m-%d %H:%M')"
