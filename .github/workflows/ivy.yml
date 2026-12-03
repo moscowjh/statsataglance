@@ -1,7 +1,7 @@
 # Ivy League women's basketball — ivy-hoops.statsataglance.com
 #
-# PRIVATE PREVIEW (2026-11-11): the hostname is behind Cloudflare Access until
-# launch; pages carry noindex and robots.txt disallows everything.
+# PUBLIC since the soft launch (private preview 2026-11-11 until then).
+# Indexing follows PUBLIC in sites/ivy/config.py.
 #
 # One workflow, one site, same shape as wwc.yml — neither site can block the
 # other — with two deliberate differences:

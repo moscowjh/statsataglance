@@ -1,34 +1,70 @@
-# WNBA Stats at a Glance
+# Stats at a Glance
 
-A fast, mobile-first WNBA stats site: [wnba.statsataglance.com](https://wnba.statsataglance.com)
+A small toolkit for publishing fast, static sports-stats sites. Each site is a set of
+plain HTML pages, rebuilt on a schedule from public data. There's no database, no
+server, no JavaScript framework and no ads. Built to be checked on a phone, courtside.
 
-Built for checking stats courtside on your phone. No ads, no frameworks, no app to install. One static HTML page that loads instantly.
+**Where it stands.** An early, working toolkit: it runs the three sites below today,
+but adding a new one still means reading the code. Making it a framework that anyone
+can fork to publish a site for their own league is the goal.
 
-## What's on it
+## Sites
 
-- **Games** (landing tab): today's schedule plus yesterday's finals, linked to inline box scores
-- **Standings** with Pythagorean expected W/L and playoff cutoff
-- **Leaders** with WNBA qualifying minimums
-- **Efficiency** (Four Factors: offensive/defensive ratings, pace, eFG%, TOV%, ORB%, FT rate)
-- **Team Totals** per game with matchup comparison
-- **Player Stats** with search, team filtering, and season totals
-- **Key** reference
+| Site | What it covers | Status |
+|---|---|---|
+| [wnba.statsataglance.com](https://wnba.statsataglance.com) | WNBA: games and box scores, standings, leaders, efficiency, team and player pages | Live. Offseason; daily builds resume with the 2027 season |
+| [wwc.statsataglance.com](https://wwc.statsataglance.com) | 2026 FIBA Women's Basketball World Cup (Berlin, Sept 4–13), with links from players' pages to their WNBA pages | Tournament complete; kept as a record |
+| [ivy-hoops.statsataglance.com](https://ivy-hoops.statsataglance.com) | Ivy League women's basketball: a game program for every game, box scores, schedules and team pages | New for the 2026–27 season |
 
-## How it works
+## What it does
 
-A GitHub Actions workflow runs every morning:
+Every site runs through the same five steps:
 
-1. Fetches the latest box scores from ESPN's public API
-2. Computes all stats in Python (pandas)
-3. Bakes everything into a single self-contained HTML file
-4. Deploys to Cloudflare Workers
+1. **Fetch.** Per-source adapters pull from public feeds: ESPN's API (WNBA, NCAA
+   women's) and FIBA game pages.
+2. **Compute.** Python (pandas) turns box scores into standings, leaders, Four Factors,
+   per-game and season totals.
+3. **Render.** Pages are baked to static HTML with shared page chrome and SEO
+   (sitemaps, metadata). Each page is self-contained, with inline CSS and plain JS.
+4. **Validate.** Each site checks its own output. For example, the WNBA leader boards
+   are compared with stats.wnba.com every day.
+5. **Publish.** GitHub Actions builds and deploys each site to its own Cloudflare
+   Worker. Sites are independent, so one failing build can't block another.
 
-No database, no server, no JavaScript frameworks. The entire site is one HTML file with inline CSS and vanilla JS.
+The WNBA site can also post a daily stat to Bluesky. It only posts after its
+validation passes.
 
-## Data
+## Principles
 
-Game data comes from ESPN's public (undocumented) WNBA API via the [sportsdataverse](https://github.com/sportsdataverse/sportsdataverse-py) Python package. Sports statistics are facts and are not copyrightable under US law (*NBA v. Motorola*, 2nd Cir. 1997).
+- **Speed is the product.** Every change is weighed against load time.
+- **Plain-text look.** Monospace font, dark background, sticky columns, swipe to
+  scroll. Inspired by [plaintextsports.com](https://plaintextsports.com).
+- **Sites share building blocks, not a template.** Each site keeps only the page
+  types it needs.
 
-## Design
+## Repo layout
 
-Inspired by [plaintextsports.com](https://plaintextsports.com). Monospace font, dark background, minimal UI. Designed to be glanceable on a phone screen with sticky columns and swipe-to-scroll for detailed stats.
+    core/      shared library (`sag`): data adapters, page chrome, SEO
+    sites/     one directory per site: config, fetch, build, validate, deploy
+      wnba/
+      wwc/
+      ivy/
+    workers/   shared Cloudflare infrastructure (scheduling, analytics, proxy)
+    docs/      engineering docs: build internals, data-source capabilities
+
+## Adding a site
+
+Create `sites/<name>/` with a `config.py` (a `LeagueConfig`), fetch and build scripts,
+a `wrangler.toml`, and a workflow in `.github/workflows/`. Put shared logic in
+`core/`. After any `core/` change, run `sites/wnba/golden_check.py` to confirm the
+existing sites still build byte-for-byte the same.
+
+## License
+
+The code is licensed under Apache 2.0 (see `LICENSE`). Each site's own content is not
+covered: its `public/`, `reference/` and `data/` folders (built pages, icons and images,
+editorial text, and data files). Stats are facts and nobody owns them; the data comes
+from ESPN and FIBA under their own terms. Forks are welcome; please publish under your
+own name, not Stats at a Glance or statsataglance.com.
+
+Sports statistics aren't copyrightable under US law (*NBA v. Motorola*, 2nd Cir. 1997).
