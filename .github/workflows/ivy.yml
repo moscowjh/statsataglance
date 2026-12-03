@@ -35,6 +35,16 @@ name: Ivy site build
 
 on:
   workflow_dispatch:
+    inputs:
+      allow_partial:
+        description: "Build and deploy even if some Ivy team data is missing"
+        type: boolean
+        default: false
+      failover_drill:
+        description: "ESPN failover drill (primary down: should succeed on the backup, with a warning; all down: should fail and not deploy)"
+        type: choice
+        options: [none, primary down, all down]
+        default: none
   pull_request:
     paths:
       - 'sites/ivy/**'
@@ -82,8 +92,14 @@ jobs:
           key: ivy-summaries-${{ github.run_id }}
           restore-keys: ivy-summaries-
 
+      # Fails the job (exit 1) when required Ivy data is missing, so the deploy
+      # step never runs and the live site stays as it was. A host failover is
+      # a ::warning:: on the run page. See the fetch script's docstring.
       - name: Fetch ESPN data
         run: python sites/ivy/fetch_data.py
+        env:
+          ALLOW_PARTIAL: ${{ inputs.allow_partial && '1' || '' }}
+          ESPN_FAILOVER_DRILL: ${{ inputs.failover_drill == 'primary down' && 'primary' || inputs.failover_drill == 'all down' && 'all' || '' }}
 
       - name: Build pages
         run: python sites/ivy/build_ivy_pages.py
