@@ -108,8 +108,16 @@ class Team:
         # no groups at all. D-I conferences always carry parent "50". When the
         # group says nothing, fall back to logos — every non-D-I team seen so
         # far ships none, every D-I team does.
+        #
+        # Two D-I exceptions found 2026-12-03 (the PR preview lists every team
+        # classed non-D-I): Temple and Rice arrive as group "50" — Division I
+        # itself — with parent "52", and Le Moyne (NEC) as conference "19" with
+        # parent "51". So a team whose group IS "50", or is a real conference,
+        # is D-I whatever its parent says; no non-D-I team has shown either.
         parent = (grp.get("parent") or {}).get("id")
-        if parent:
+        if grp.get("id") == D1_PARENT_GROUP or grp.get("isConference"):
+            self.d1 = True
+        elif parent:
             self.d1 = parent == D1_PARENT_GROUP
         elif grp.get("id") == "51":
             self.d1 = False

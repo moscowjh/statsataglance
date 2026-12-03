@@ -106,10 +106,11 @@ jobs:
               print(f"\n## /{page.removesuffix('index.html')}\n```")
               print("\n".join(l for l in lines if l))
               print("```")
-          # Division I classification is inferred from ESPN's group data (see
-          # Team in build_ivy_pages.py); list every team it calls non-D-I.
+          # Division I is inferred from ESPN's inconsistent group data (Team in
+          # build_ivy_pages.py). List every team ESPN does NOT file under
+          # parent "50", with its raw groups, to catch the next new quirk.
           import json
-          print("\n## Fetched teams classed non-Division I\n```")
+          print("\n## Fetched teams not filed under Division I (parent 50): check the D-I rule\n```")
           for f in sorted(pathlib.Path("sites/ivy/data/raw/teams").glob("*.json")):
               t = json.loads(f.read_text()).get("team") or {}
               g = t.get("groups") or {}
