@@ -1997,6 +1997,28 @@ def editorial_brief(teams, S, games, summaries, now):
         out["ivy_table"].append({"team": teams[tid].short, "record": rec(S.record(tid)),
                                  "ivy_record": rec(S.record(tid, True)),
                                  "streak": S.streak(tid)})
+    # Season so far, per team: every result and the top five by minutes, for
+    # the weekly "so far" refresh of reference/profiles/<school>-season.md.
+    out["teams"] = {}
+    for tid in IVY_TEAMS:
+        res = []
+        for g in S.games_by_team.get(tid, []):
+            if not g.completed:
+                continue
+            me, op = g.side(tid), g.other(tid)
+            ot = team(teams, op.tid, op.name, op.short)
+            res.append(f'{g.et_date.isoformat()} {"W" if me.winner else "L"} '
+                       f'{int(me.score or 0)}-{int(op.score or 0)} '
+                       f'{"vs" if g.home.tid == tid or g.neutral else "at"} '
+                       f'{"No. " + str(op.rank) + " " if op.rank else ""}{ot.short}'
+                       f'{"" if ot.d1 else " (non-D-I)"}')
+        ps = [r for r in (S.player_rates(tid, aid) for aid in S.player_tot.get(tid, {})) if r]
+        ps.sort(key=lambda r: -((r["mpg"] or 0) * r["gp"]))
+        out["teams"][teams[tid].short] = {
+            "results": res,
+            "top_players": [f'{r["name"]} ({r["pos"] or "?"}) {r["gp"]} gp, '
+                            f'{f1(r["ppg"])} pts, {f1(r["rpg"])} reb, {f1(r["apg"])} ast, '
+                            f'{f1(r["mpg"])} min' for r in ps[:5]]}
     out["ivy_table"].sort(key=lambda r: (-int(r["ivy_record"].split("-")[0]),
                                          -int(r["record"].split("-")[0])))
     return out
