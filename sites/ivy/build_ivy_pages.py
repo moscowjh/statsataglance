@@ -1948,6 +1948,82 @@ def page_teams_index(teams, S, rosters, now, as_of):
 
 # ══ Main ═══════════════════════════════════════════════════════════════════
 
+# ══ Editorial brief ════════════════════════════════════════════════════════
+#
+# The nightly editorial run (Claude, in a cloud session that cannot reach
+# ESPN) drafts takes and recaps from this: the workflow prints it to the job
+# log, which the session reads through the GitHub API. Recent finals with
+# their top performers, the next few days' games with ET tip times (the
+# publish cutoff is two hours before the first tip), and the Ivy table.
+
+def editorial_brief(teams, S, games, summaries, now):
+    def side(g, s, final):
+        t = team(teams, s.tid, s.name, s.short)
+        wl = S.record(s.tid) if final else S.record(s.tid, before=g.utc)
+        d = {"team": t.short, "ivy": s.tid in IVY_TEAMS, "rank": s.rank,
+             "record": rec(wl)}
+        if s.tid in IVY_TEAMS:
+            d["ivy_record"] = rec(S.record(s.tid, True))
+        if final:
+            d["score"] = s.score
+        return d
+
+    def top(box, tid):
+        ps = [p for p in (box or {}).get(tid, {}).get("players", [])
+              if not p["dnp"] and p.get("PTS") is not None]
+        ps.sort(key=lambda p: -(p["PTS"] or 0))
+        return [f'{p["name"]} {int(p["PTS"] or 0)} pts, {int(p["REB"] or 0)} reb, '
+                f'{int(p["AST"] or 0)} ast' for p in ps[:2]]
+
+    out = {"generated_utc": now.astimezone(timezone.utc).isoformat(timespec="minutes"),
+           "finals": [], "upcoming": [], "ivy_table": []}
+    for g in games:
+        g_info = {"id": g.id, "program": IVY.base_url + game_path(g),
+                  "et": g.et.isoformat(timespec="minutes"), "conf": g.conf,
+                  "note": g.note, "venue": g.venue, "city": g.city, "neutral": g.neutral,
+                  "tv": g.tv}
+        if g.completed and now - timedelta(hours=36) <= g.utc <= now:
+            box = parse_box(summaries.get(g.id))
+            g_info.update(away=side(g, g.away, True), home=side(g, g.home, True),
+                          detail=g.status_detail,
+                          top={teams[s.tid].short if s.tid in teams else s.short:
+                               top(box, s.tid) for s in g.sides if s.tid in IVY_TEAMS})
+            out["finals"].append(g_info)
+        elif not g.completed and now - timedelta(hours=4) <= g.utc <= now + timedelta(days=4):
+            g_info.update(away=side(g, g.away, False), home=side(g, g.home, False),
+                          tip_time_set=g.time_valid, state=g.state)
+            out["upcoming"].append(g_info)
+    for tid in IVY_TEAMS:
+        out["ivy_table"].append({"team": teams[tid].short, "record": rec(S.record(tid)),
+                                 "ivy_record": rec(S.record(tid, True)),
+                                 "streak": S.streak(tid)})
+    # Season so far, per team: every result and the top five by minutes, for
+    # the weekly "so far" refresh of reference/profiles/<school>-season.md.
+    out["teams"] = {}
+    for tid in IVY_TEAMS:
+        res = []
+        for g in S.games_by_team.get(tid, []):
+            if not g.completed:
+                continue
+            me, op = g.side(tid), g.other(tid)
+            ot = team(teams, op.tid, op.name, op.short)
+            res.append(f'{g.et_date.isoformat()} {"W" if me.winner else "L"} '
+                       f'{int(me.score or 0)}-{int(op.score or 0)} '
+                       f'{"vs" if g.home.tid == tid or g.neutral else "at"} '
+                       f'{"No. " + str(op.rank) + " " if op.rank else ""}{ot.short}'
+                       f'{"" if ot.d1 else " (non-D-I)"}')
+        ps = [r for r in (S.player_rates(tid, aid) for aid in S.player_tot.get(tid, {})) if r]
+        ps.sort(key=lambda r: -((r["mpg"] or 0) * r["gp"]))
+        out["teams"][teams[tid].short] = {
+            "results": res,
+            "top_players": [f'{r["name"]} ({r["pos"] or "?"}) {r["gp"]} gp, '
+                            f'{f1(r["ppg"])} pts, {f1(r["rpg"])} reb, {f1(r["apg"])} ast, '
+                            f'{f1(r["mpg"])} min' for r in ps[:5]]}
+    out["ivy_table"].sort(key=lambda r: (-int(r["ivy_record"].split("-")[0]),
+                                         -int(r["record"].split("-")[0])))
+    return out
+
+
 def main():
     teams, rosters, scheds, summaries, meta = load_world()
     fetched = meta.get("fetched_at_utc")
@@ -1988,6 +2064,8 @@ def main():
                   "(first line <!-- draft -->): " + ", ".join(drafts))
     else:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+    (IVY.data_dir / "editorial_brief.json").write_text(
+        json.dumps(editorial_brief(teams, S, games, summaries, now), indent=1))
     print(f"{len(games)} Ivy games: {n_box} box scores, {n_prog} programs → {OUT}")
 
 

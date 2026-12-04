@@ -135,6 +135,15 @@ jobs:
           print("```")
           EOF
 
+      # Every run, PRs included: the nightly editorial run reads this from the
+      # job log (recent finals, the next days' tip times, the Ivy table),
+      # because the cloud session that drafts the text cannot reach ESPN.
+      - name: Editorial brief
+        run: |
+          echo "=== EDITORIAL BRIEF BEGIN ==="
+          cat sites/ivy/data/editorial_brief.json
+          echo "=== EDITORIAL BRIEF END ==="
+
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request'
         run: npx wrangler deploy -c sites/ivy/wrangler.toml --message "Ivy site build $(date -u +'%Y-%m-%d %H:%M')"
