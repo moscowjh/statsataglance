@@ -768,6 +768,12 @@ SITE_CSS = f"""\
   .edlab b{{color:#e0b44a}}
   .edbox{{border-left:3px solid var(--c,var(--accent));padding:2px 0 2px 14px}}
   .empty{{color:var(--muted);font-size:12px;font-style:italic}}
+  /* "The take": one or two lines inside the program header, no section of its own */
+  .take{{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;
+    text-align:center}}
+  .take .edlab{{margin-bottom:3px;color:var(--accent)}}
+  .take .ed{{font-size:15.5px;line-height:1.5;font-style:italic;max-width:560px;
+    margin:0 auto}}
   /* team page */
   .thd{{display:flex;gap:14px;align-items:flex-start}}
   .thd .crest{{width:64px;height:64px;flex:0 0 auto;border:1px solid var(--border);
@@ -1418,7 +1424,7 @@ def h2h_html(teams, scheds, g):
     return f'<table class="h2h"><tbody>{"".join(rows)}</tbody></table>'
 
 
-def matchup_header(teams, S, g, final=False, box=None):
+def matchup_header(teams, S, g, final=False, box=None, take=""):
     eyebrow = "Box score" if final else "Game program"
     occ = []
     if g.conf:
@@ -1463,7 +1469,7 @@ def matchup_header(teams, S, g, final=False, box=None):
     return (f'<div class="prog"><div class="eyebrow">{eyebrow}</div>'
             f'<div class="occasion">{esc(" · ".join(occ))}</div>'
             f'<div class="vs">{sides[0]}<div class="mid">{mid}</div>{sides[1]}</div>'
-            f'<div class="facts">{"".join(facts)}</div></div>')
+            f'<div class="facts">{"".join(facts)}</div>{take}</div>')
 
 
 def page_program(teams, S, rosters, scheds, g, as_of):
@@ -1471,7 +1477,7 @@ def page_program(teams, S, rosters, scheds, g, as_of):
     ta, th = team(teams, a), team(teams, h)
     body = [f'<div class="crumb"><a href="/schedule/">Schedule</a> › '
             f'{esc(ta.short)} {connector(g)} {esc(th.short)}</div>',
-            matchup_header(teams, S, g)]
+            matchup_header(teams, S, g, take=take_html(g))]
     if g.state == "in":
         body.append('<p class="note">In progress — the box score replaces this program '
                     'once the game is final.</p>')
@@ -1663,6 +1669,9 @@ def page_box(teams, S, g, box, as_of):
 #   reference/profiles/<school>-program.md history and identity — written once,
 #                                          true forever (WWC profile rules)
 #   reference/profiles/<school>-season.md  this season so far — refreshed by hand
+#   reference/takes/<ESPN game id>.md      "The take" on that game's program —
+#                                          one tweet-length line, written by the
+#                                          daily editorial publish
 #
 # A file whose first line is `<!-- draft -->` is labelled as an unedited Claude
 # draft; Jason deletes that line when he has edited it. `[CHECK: ...]` marks a
@@ -1718,6 +1727,17 @@ def ed_block(name, label, empty_note, color=None):
     if not text:
         return f'{lab}<div class="edbox"{style}><p class="empty">{esc(empty_note)}</p></div>'
     return f'{lab}<div class="edbox ed"{style}>{md(text)}</div>'
+
+
+def take_html(g):
+    """'The take' on a game program: reference/takes/<ESPN game id>.md, a
+    tweet-length line. No file, no box: an empty slot would only cost space.
+    Written by the daily editorial publish (Jason's edit, else Claude's draft),
+    so unlike the blocks above a draft carries no public label."""
+    text, _ = read_ed(f"takes/{g.id}.md")
+    if not text:
+        return ""
+    return f'<div class="take"><div class="edlab">The take</div><div class="ed">{md(text)}</div></div>'
 
 
 # ══ Team pages ═════════════════════════════════════════════════════════════
