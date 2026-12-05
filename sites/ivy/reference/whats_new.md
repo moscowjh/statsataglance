@@ -1,3 +1,1 @@
-A month into the season, the Ivy League is shaping up as one of the strongest mid-major conferences. Columbia #41, Princeton #47, Harvard #51 and Penn #65 (ranked by ESPN's BPI) are all contenders for post-season tournament spots. Princeton's Fadima Tall and Columbia's Riley Weiss are the top players.
-
-Columbia has won three straight and hosts Old Dominion on Thursday night. The weekend's big tests are road games: Harvard visits No. 23 West Virginia on Friday, the same night Yale plays at Gonzaga. On Sunday Penn meets Temple for the Big 5 Classic championship. League play starts in January, one month away.
+A rough Friday for the Ivy road warriors: Harvard and Yale both lost by 20 or more to major-conference hosts. Saturday brings three games. Dartmouth (6-2), picked last but winning on defense, hosts Iona at 11. Brown hosts George Washington at 1, and Princeton, after two close losses, visits unbeaten Rice at 4.

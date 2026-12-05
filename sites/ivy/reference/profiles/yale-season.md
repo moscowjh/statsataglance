@@ -1,1 +1,2 @@
-Yale is 3-0. Two of the wins came against teams outside Division I, so the 71-67 win at Loyola Maryland on Nov. 10 is the best guide so far. Freshman guard Lea Vukic leads the team at 16.3 points and 7.0 rebounds a game.
+<!-- draft -->
+Yale (7-3) has the record but not the ratings: Torvik puts the Bulldogs 209th, because three wins came against teams outside Division I. Opponents have shot worse against Yale than against any other Ivy team, though the schedule flatters that number. Two freshmen stand out, Helena Keane (61% effective shooting) and Lea Vukic. The first real test went badly: an 87-45 loss at Gonzaga Friday, with 19 turnovers and 7% shooting from three. Sunday: at Akron.

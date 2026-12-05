@@ -1,1 +1,2 @@
-Princeton is 4-0, including both games of the Ivy's new opening-weekend event, against Richmond and Murray State. Senior forward Fadima Tall is averaging 24.8 points and 11.8 rebounds. The Tigers go west next: at Pepperdine on Nov. 13, then at No. 10 UCLA on Nov. 15.
+<!-- draft -->
+Princeton (7-3) has Fadima Tall, the Ivy's most valuable player by ESPN's net points and 48th in the country. The Tigers play the slowest pace in Division I and rarely force turnovers; they win by making opponents take bad shots. They have lost two straight close games. At Seton Hall they led for about 35 minutes before fading, and coach Lauren Gosselin blamed fatigue: Tall played 38 minutes, and Skye Belker averages 36.

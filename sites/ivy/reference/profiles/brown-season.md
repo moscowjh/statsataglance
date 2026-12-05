@@ -1,1 +1,1 @@
-Brown opened with losses at Siena and at home to Army before beating Bucknell 73-61 on Nov. 7. Junior guard Gia Powell leads the team at 14.3 points a game. Holy Cross visits on Nov. 12.
+Against Brown (4-6), opponents are making about 35% from deep, one of the highest rates allowed in the country. A bright spot on offense is 6-1 junior forward Aima Ofunrein, who leads the Ivies with a 64% effective field-goal percentage. Gia Powell is an outside threat and leads the team in scoring at 10.7.

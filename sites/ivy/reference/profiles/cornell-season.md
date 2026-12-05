@@ -1,1 +1,2 @@
-Cornell opened at No. 2 UConn and lost 100-35, then beat non-Division I SUNY Fredonia 106-37 and lost at Syracuse 80-48. Freshman guard Katie Leonard leads the team at 12.3 points a game. Three of the next four are in Ithaca.
+<!-- draft -->
+Cornell (5-5) shoots a lot of threes and makes few of them: about 40% of its shots come from deep, but it hits just 23%, among the lowest rates in the country. The Big Red also play one of the slowest paces in Division I. Seniors Rachel Kaus and Clarke Jackson lead a balanced lineup at about 9 points each, and 6-3 sophomore Ashley Childers is coming off 16 points in Wednesday's win at Niagara.

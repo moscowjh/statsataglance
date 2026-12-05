@@ -1,1 +1,2 @@
-Penn is 3-0. The one close game was a 71-70 win at Drexel in the Big 5 Classic. Scoring is spread out: three players average between 11.7 and 12.7 points, led by senior center Tina Njike. No. 23 North Carolina comes to the Palestra on Nov. 14.
+<!-- draft -->
+Penn (9-2) is the Ivy's best shooting team, making 55% of its twos (26th in the country), and its only losses came against No. 23 North Carolina and No. 10 UCLA. The surprise is freshman guard Rachel Thatcher, who leads the team in minutes and in ESPN's net-points rating and passes like a veteran. The weakness: the Quakers almost never get to the free-throw line. Sunday: Temple, for the Big 5 Classic title.
