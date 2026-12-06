@@ -1,1 +1,1 @@
-Harvard fell 81-60 at No. 23 West Virginia and Yale lost 87-45 at Gonzaga in non-conference play.
+Princeton beat Rice 70-56, Brown beat George Washington 63-52, while Dartmouth lost 69-60 to Iona.

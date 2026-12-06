@@ -1,1 +1,1 @@
-A rough Friday for the Ivy road warriors: Harvard and Yale both lost by 20 or more to major-conference hosts. Saturday brings three games. Dartmouth (6-2), picked last but winning on defense, hosts Iona at 11. Brown hosts George Washington at 1, and Princeton, after two close losses, visits unbeaten Rice at 4.
+A strong Saturday (2-1) is followed by a busy Sunday. Six Ivy games are capped by Penn against Temple at the Palestra at 4:30, playing for its first outright Big 5 title.
