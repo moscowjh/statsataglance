@@ -1112,8 +1112,8 @@ def page_home(teams, S, games, now, as_of):
 # ══ Schedule ═══════════════════════════════════════════════════════════════
 
 SCHED_JS = """
-/* -- Two filters: Upcoming/Results (default Upcoming) and team. One
-      attribute per row; the hash ("results", "penn", "results.penn") keeps
+/* -- Two filters: Upcoming/Results/Full season (default Upcoming) and team. One
+      attribute per row; the hash ("results", "season", "penn", "results.penn") keeps
       a filter linkable, and old "#penn" links still work. -- */
 (function(){
   var st={v:'up',k:'all'}, list=document.getElementById('sched');
@@ -1122,7 +1122,7 @@ SCHED_JS = """
     document.querySelectorAll('.chip[data-k]').forEach(function(c){c.classList.toggle('on',c.dataset.k===st.k);});
     document.querySelectorAll('tr[data-t]').forEach(function(r){
       var k=st.k, done=r.hasAttribute('data-done');
-      var show=(st.v==='res')===done&&(k==='all'||(k==='conf'?r.classList.contains('conf'):(' '+r.dataset.t+' ').indexOf(' '+k+' ')>=0));
+      var show=(st.v==='all'||(st.v==='res')===done)&&(k==='all'||(k==='conf'?r.classList.contains('conf'):(' '+r.dataset.t+' ').indexOf(' '+k+' ')>=0));
       r.classList.toggle('hide',!show);
     });
     document.querySelectorAll('.dblk').forEach(function(b){
@@ -1130,13 +1130,14 @@ SCHED_JS = """
     });
     list.classList.toggle('rev',st.v==='res');  /* results: newest first */
     document.getElementById('none').classList.toggle('hide',!!list.querySelector('.dblk:not(.hide)'));
-    var h=[st.v==='res'?'results':'',st.k==='all'?'':st.k].filter(Boolean).join('.');
+    var h=[{res:'results',all:'season'}[st.v]||'',st.k==='all'?'':st.k].filter(Boolean).join('.');
     history.replaceState(null,'',h?'#'+h:location.pathname);
   }
   document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){
     if(c.dataset.v)st.v=c.dataset.v; else st.k=c.dataset.k; apply();});});
   location.hash.slice(1).split('.').forEach(function(p){
     if(p==='results')st.v='res';
+    else if(p==='season')st.v='all';
     else if(document.querySelector('.chip[data-k="'+p+'"]'))st.k=p;
   });
   apply();
@@ -1197,7 +1198,8 @@ def page_schedule(teams, S, games, now, as_of):
                                      '</tbody></table>') + '</div>')
     body = ('<div class="filters"><div class="chips">'
             '<button class="chip" data-v="up">Upcoming</button>'
-            '<button class="chip" data-v="res">Results</button></div>'
+            '<button class="chip" data-v="res">Results</button>'
+            '<button class="chip" data-v="all">Full season</button></div>'
             f'<div class="chips">{"".join(chips)}</div></div>'
             '<p class="note" style="margin-top:0">All times Eastern. “at” = road game, '
             '“vs.” = neutral site. A green edge marks an Ivy League game. '
