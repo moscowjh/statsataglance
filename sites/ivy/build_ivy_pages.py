@@ -15,7 +15,7 @@ Writes static HTML into `sites/ivy/public/` (gitignored), which
 soft launch: `config.PUBLIC` controls robots.txt, the sitemap and noindex.
 
 Pages:
-    /                   Home — draft narrative, last night, tonight/next, the eight
+    /                   Home — draft narrative, last night, tonight/next, standings
     /schedule/          Every game for all eight, filterable by team
     /games/<event_id>/  One URL per game involving an Ivy team. Before tip it is
                         a GAME PROGRAM; once final the same URL is the box score.
@@ -578,6 +578,12 @@ SITE_CSS = f"""\
   .draft p{{font-family:{SERIF};font-size:16.5px;line-height:1.6}}
   .draft p a{{color:var(--accent);text-decoration:none}}
   .note{{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:6px}}
+  .recap{{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0 0;
+          background:var(--surface);font-family:{SERIF};font-size:15.5px;line-height:1.5}}
+  .recap a{{color:var(--accent);text-decoration:none}}
+  .jump{{text-align:right;font-size:12px;margin:-8px 0 -14px}}
+  .jump a{{color:var(--accent);text-decoration:none;font-weight:600}}
+  html{{scroll-behavior:smooth}}
   .lede{{font-family:{SERIF};font-size:15.5px;line-height:1.5;margin:-2px 0 10px}}
   /* "What the numbers mean" — a plain-words key, closed by default */
   details.key{{margin-top:26px;border-top:1px solid var(--border);padding-top:10px}}
@@ -615,11 +621,19 @@ SITE_CSS = f"""\
   .gc .kick.conf{{color:var(--accent)}}
   .sw{{display:inline-block;width:3px;height:12px;margin-right:7px;vertical-align:-1px}}
   /* the eight */
-  table.eight td:first-child{{white-space:nowrap}}
-  table.eight .nx{{color:var(--muted);font-size:11.5px}}
+  table.eight td,table.eight th{{white-space:nowrap}}
+  table.eight .nx{{color:var(--muted);font-size:11.5px;line-height:1.35}}
+  table.eight .nx .dt{{font-size:10.5px}}
+  /* phone: drop PPG/Opp so the table fits without sideways scrolling */
+  @media (max-width:520px){{ table.eight .w{{display:none}}
+    table.eight td,table.eight th{{padding-left:4px;padding-right:4px}} }}
   /* schedule */
-  .chips{{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;position:sticky;
-    top:0;background:var(--bg);padding:8px 0;z-index:3}}
+  .filters{{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3;
+    margin:4px 0 12px}}
+  .chips{{display:flex;flex-wrap:wrap;gap:6px}}
+  .chips+.chips{{margin-top:6px}}
+  .chip[data-v]{{font-weight:600}}
+  #sched.rev{{display:flex;flex-direction:column-reverse}}
   .chip{{font:inherit;font-size:12px;padding:6px 11px;border:1px solid var(--border);
     background:var(--surface);color:var(--muted);cursor:pointer}}
   .chip.on{{border-color:var(--accent);color:var(--accent)}}
@@ -977,7 +991,9 @@ def narrative(teams, S, games, today):
 def page_home(teams, S, games, now, as_of):
     today = now.astimezone(ET).date()
     yday = today - timedelta(days=1)
-    body = []
+    # A jump to the standings, which sit at the bottom (Jason, 2026-12-05: a
+    # middle step before deciding whether Standings earns its own tab).
+    body = ['<div class="jump"><a href="#standings">Standings ↓</a></div>']
 
     # Game nights lead with tonight's programs (Jason, 2026-12-03: the
     # audience is Ivy fans who don't follow the sport closely, and the game
@@ -986,12 +1002,9 @@ def page_home(teams, S, games, now, as_of):
     todays = [g for g in games if g.et_date == today]
     game_night = any(not g.completed for g in todays)
     if game_night:
-        n = len(todays)
         body.append('<h2 class="sec">Tonight<span class="aside">'
                     f'{day_label(today, long=True)}</span></h2>'
-                    f'<p class="lede">{"One Ivy game" if n == 1 else f"{n} Ivy games"} '
-                    'tonight. Tap a game for its program: every player on both '
-                    'rosters, who to watch, and how the teams compare.</p>'
+                    '<p class="lede">Tap a game for a complete preview.</p>'
                     f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
 
     text, draft = read_ed("whats_new.md")
@@ -1018,6 +1031,13 @@ def page_home(teams, S, games, now, as_of):
         body.append(f'<h2 class="sec">{head}<span class="aside">'
                     f'{day_label(last[0].et_date, long=True)}</span></h2>'
                     f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
+        # The editorial recap of those results. recap.md names the game date
+        # it covers (`<!-- games: YYYY-MM-DD -->`), and the box shows only
+        # when that matches, so a morning build never pairs today's scores
+        # with yesterday's sentence.
+        rc = recap_for(last[0].et_date)
+        if rc:
+            body.append(f'<div class="recap">{md(rc)}</div>')
 
     # Today's games stay in "Tonight" once final (with their score), rather
     # than vanishing until tomorrow's "Last night". On a game night that
@@ -1032,15 +1052,28 @@ def page_home(teams, S, games, now, as_of):
             body.append(f'<h2 class="sec">{head}<span class="aside">'
                         f'{day_label(d, long=True)}</span></h2>'
                         f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
+        # The rest of the current block of games: Mon-Thu or Fri-Sun (Jason,
+        # 2026-12-05). When the block is done, show the next block that has
+        # games, so the list stays around half a dozen.
         later = [g for g in games if not g.completed
-                 and d < g.et_date <= d + timedelta(days=6)]
+                 and d < g.et_date <= block_end(d)]
+        head = "Later this week"
+        if not later:
+            rest = [g for g in games if not g.completed and g.et_date > d]
+            if rest:
+                end = block_end(rest[0].et_date)
+                later = [g for g in rest if g.et_date <= end]
+                head = "Coming up"
         if later:
-            body.append('<h2 class="sec">Later this week</h2>'
+            body.append(f'<h2 class="sec">{head}</h2>'
                         f'<div class="cards">{"".join(game_card(teams, S, g, True) for g in later)}</div>')
 
-    # The eight.
+    # Standings: Ivy win %, then overall win % (Jason, 2026-12-05).
     rows = []
-    order = sorted(IVY_TEAMS, key=lambda t: (-(S.record(t)[0] / max(1, sum(S.record(t)))),
+
+    def pct(wl):
+        return wl[0] / max(1, sum(wl))
+    order = sorted(IVY_TEAMS, key=lambda t: (-pct(S.record(t, True)), -pct(S.record(t)),
                                               -S.record(t)[0], IVY_TEAMS[t]))
     for t in order:
         tm = teams[t]
@@ -1050,26 +1083,21 @@ def page_home(teams, S, games, now, as_of):
         if ng:
             o = ng.other(t)
             where = "vs." if ng.neutral or ng.home.tid == t else "at"
-            nx = (f'<a href="{game_path(ng)}">{ng.et.strftime("%b %-d")} {where} '
-                  f'{esc(team(teams, o.tid, o.name, o.short).short)}</a>')
+            nx = (f'<a href="{game_path(ng)}"><span class="dt">{ng.et.strftime("%b %-d")}</span>'
+                  f'<br>{where} {esc(team(teams, o.tid, o.name, o.short).short)}</a>')
         diff = r.get("diff")
         rows.append(
             f'<tr><td><i class="sw" style="background:{tm.color}"></i><b>{tlink(teams, t)}</b></td>'
-            f'<td class="n">{rec(S.record(t))}</td><td class="n">{rec(S.record(t, True))}</td>'
-            f'<td class="n">{f1(r.get("ppg"))}</td><td class="n">{f1(r.get("oppg"))}</td>'
-            f'<td class="n">{DASH if diff is None else f"{diff:+.1f}"}</td>'
+            f'<td class="n">{rec(S.record(t, True))}</td><td class="n">{rec(S.record(t))}</td>'
+            f'<td class="n w">{f1(r.get("ppg"))}</td><td class="n w">{f1(r.get("oppg"))}</td>'
+            f'<td class="n w">{DASH if diff is None else f"{diff:+.1f}"}</td>'
             f'<td class="n">{S.streak(t) or DASH}</td><td class="nx">{nx}</td></tr>')
-    body.append('<h2 class="sec">The eight<span class="aside">sorted by win %</span></h2>'
+    body.append('<h2 class="sec" id="standings">Standings<span class="aside">sorted by Ivy win %</span></h2>'
                 + table_scroll('<table class="eight"><thead><tr><th>Team</th>'
-                               '<th class="n">W-L</th><th class="n">Ivy</th><th class="n">PPG</th>'
-                               '<th class="n">Opp</th><th class="n">Diff</th>'
+                               '<th class="n">Ivy</th><th class="n">W-L</th><th class="n w">PPG</th>'
+                               '<th class="n w">Opp</th><th class="n w">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
-                               + "".join(rows) + '</tbody></table>')
-                + '<p class="note">W-L is the overall record; Ivy is the record in '
-                  'league games, which start in January (until then it reads 0-0 for '
-                  'everyone). PPG is points scored per game, Opp points allowed per '
-                  'game, and Diff the average margin. Strk is the current run of wins '
-                  '(W) or losses (L).</p>')
+                               + "".join(rows) + '</tbody></table>'))
     write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
                      "\n".join(body),
                      "Scores, schedules and game programs for Ivy League women’s basketball.",
@@ -1079,38 +1107,53 @@ def page_home(teams, S, games, now, as_of):
 # ══ Schedule ═══════════════════════════════════════════════════════════════
 
 SCHED_JS = """
-/* -- Team filter: one attribute per row, a hash so the filter is linkable -- */
+/* -- Two filters: Upcoming/Results/Full season (default Upcoming) and team. One
+      attribute per row; the hash ("results", "season", "penn", "results.penn") keeps
+      a filter linkable, and old "#penn" links still work. -- */
 (function(){
-  var chips=document.querySelectorAll('.chip');
-  function apply(k){
-    chips.forEach(function(c){c.classList.toggle('on',c.dataset.k===k);});
+  var st={v:'up',k:'all'}, list=document.getElementById('sched');
+  function apply(){
+    document.querySelectorAll('.chip[data-v]').forEach(function(c){c.classList.toggle('on',c.dataset.v===st.v);});
+    document.querySelectorAll('.chip[data-k]').forEach(function(c){c.classList.toggle('on',c.dataset.k===st.k);});
     document.querySelectorAll('tr[data-t]').forEach(function(r){
-      var show=k==='all'||(k==='conf'?r.classList.contains('conf'):(' '+r.dataset.t+' ').indexOf(' '+k+' ')>=0);
+      var k=st.k, done=r.hasAttribute('data-done');
+      var show=(st.v==='all'||(st.v==='res')===done)&&(k==='all'||(k==='conf'?r.classList.contains('conf'):(' '+r.dataset.t+' ').indexOf(' '+k+' ')>=0));
       r.classList.toggle('hide',!show);
     });
     document.querySelectorAll('.dblk').forEach(function(b){
       b.classList.toggle('hide',!b.querySelector('tr[data-t]:not(.hide)'));
     });
+    list.classList.toggle('rev',st.v==='res');  /* results: newest first */
+    document.getElementById('none').classList.toggle('hide',!!list.querySelector('.dblk:not(.hide)'));
+    var h=[{res:'results',all:'season'}[st.v]||'',st.k==='all'?'':st.k].filter(Boolean).join('.');
+    history.replaceState(null,'',h?'#'+h:location.pathname);
   }
-  chips.forEach(function(c){c.addEventListener('click',function(){
-    history.replaceState(null,'',c.dataset.k==='all'?location.pathname:'#'+c.dataset.k);
-    apply(c.dataset.k);});});
-  var h=location.hash.slice(1);
-  apply(document.querySelector('.chip[data-k="'+h+'"]')?h:'all');
+  document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){
+    if(c.dataset.v)st.v=c.dataset.v; else st.k=c.dataset.k; apply();});});
+  location.hash.slice(1).split('.').forEach(function(p){
+    if(p==='results')st.v='res';
+    else if(p==='season')st.v='all';
+    else if(document.querySelector('.chip[data-k="'+p+'"]'))st.k=p;
+  });
+  apply();
 })();
 """
 
 
 def page_schedule(teams, S, games, now, as_of):
     slug = {t: n.lower() for t, n in IVY_TEAMS.items()}
-    chips = ['<button class="chip" data-k="all">All</button>'] + [
+    today = now.astimezone(ET).date()
+    chips = ['<button class="chip" data-k="all">All teams</button>'] + [
         f'<button class="chip" data-k="{slug[t]}">{n}</button>'
-        for t, n in sorted(IVY_TEAMS.items(), key=lambda x: x[1])] + [
-        '<button class="chip" data-k="conf">Ivy vs. Ivy</button>']
+        for t, n in sorted(IVY_TEAMS.items(), key=lambda x: x[1])]
+    # "Ivy vs. Ivy" appears only once league play is near: from two weeks
+    # before the first league game (Jason, 2026-12-05: drop it until January).
+    conf = [g for g in games if g.conf]
+    if conf and (conf[0].completed or conf[0].et_date <= today + timedelta(days=14)):
+        chips.append('<button class="chip" data-k="conf">Ivy vs. Ivy</button>')
     by_day = defaultdict(list)
     for g in games:
         by_day[g.et_date].append(g)
-    today = now.astimezone(ET).date()
     blocks = []
     for d in sorted(by_day):
         rows = []
@@ -1138,20 +1181,27 @@ def page_schedule(teams, S, games, now, as_of):
             if g.neutral:
                 ven = "Neutral · " + ven
             rows.append(
-                f'<tr data-t="{keys}"{" class=\"conf\"" if g.conf else ""}>'
+                f'<tr data-t="{keys}"{" class=\"conf\"" if g.conf else ""}'
+                f'{" data-done" if g.completed else ""}>'
                 f'<td class="t">{when}</td>'
-                f'<td>{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
-                f'<td class="tv">{tv(g)}</td><td class="r">{res}</td></tr>')
+                # Finished games drop the TV column (Jason, 2026-12-05).
+                + (f'<td colspan="2">{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
+                   if g.completed else
+                   f'<td>{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
+                   f'<td class="tv">{tv(g)}</td>')
+                + f'<td class="r">{res}</td></tr>')
         mark = ' <span class="mu">· today</span>' if d == today else ""
         blocks.append(f'<div class="dblk" id="d{d:%Y%m%d}"><div class="day">'
                       f'{day_label(d, long=True)}{mark}</div>'
                       + table_scroll(f'<table class="sched"><tbody>{"".join(rows)}'
                                      '</tbody></table>') + '</div>')
-    body = (f'<div class="chips">{"".join(chips)}</div>'
-            '<p class="note" style="margin-top:0">All times Eastern. “at” = road game, '
-            '“vs.” = neutral site. A green edge marks an Ivy League game. '
-            'TV listings are ESPN’s, and are blank where ESPN has none yet.</p>'
-            + "".join(blocks))
+    body = ('<div class="filters"><div class="chips">'
+            '<button class="chip" data-v="up">Upcoming</button>'
+            '<button class="chip" data-v="res">Results</button>'
+            '<button class="chip" data-v="all">Full season</button></div>'
+            f'<div class="chips">{"".join(chips)}</div></div>'
+            + '<p class="note hide" id="none">No games to show.</p>'
+            + f'<div id="sched">{"".join(blocks)}</div>')
     write("/schedule/", shell("/schedule/", "Schedule — Ivy League Women’s Basketball 2026–27",
                               body, "Every game for all eight Ivy League women’s "
                               "basketball teams, 2026–27.", as_of, SCHED_JS))
@@ -1681,6 +1731,23 @@ def page_box(teams, S, g, box, as_of):
 import re as _re
 
 REF = IVY.site_dir / "reference"
+
+
+def block_end(d):
+    """Last day of d's block of games: Thursday for Mon-Thu, Sunday for Fri-Sun."""
+    return d + timedelta(days=(3 - d.weekday()) if d.weekday() <= 3 else (6 - d.weekday()))
+
+
+def recap_for(day):
+    """recap.md's text if its `<!-- games: YYYY-MM-DD -->` line names `day`."""
+    try:
+        raw = (REF / "recap.md").read_text()
+    except FileNotFoundError:
+        return None
+    m = _re.search(r"<!--\s*games:\s*(\d{4}-\d{2}-\d{2})\s*-->", raw)
+    if not m or m.group(1) != day.isoformat():
+        return None
+    return read_ed("recap.md")[0]
 
 
 def read_ed(name):
