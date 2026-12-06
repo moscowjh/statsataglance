@@ -1090,12 +1090,12 @@ def page_home(teams, S, games, now, as_of):
             f'<tr><td><i class="sw" style="background:{tm.color}"></i><b>{tlink(teams, t)}</b></td>'
             f'<td class="n">{rec(S.record(t, True))}</td><td class="n">{rec(S.record(t))}</td>'
             f'<td class="n w">{f1(r.get("ppg"))}</td><td class="n w">{f1(r.get("oppg"))}</td>'
-            f'<td class="n">{DASH if diff is None else f"{diff:+.1f}"}</td>'
+            f'<td class="n w">{DASH if diff is None else f"{diff:+.1f}"}</td>'
             f'<td class="n">{S.streak(t) or DASH}</td><td class="nx">{nx}</td></tr>')
     body.append('<h2 class="sec" id="standings">Standings<span class="aside">sorted by Ivy win %</span></h2>'
                 + table_scroll('<table class="eight"><thead><tr><th>Team</th>'
                                '<th class="n">Ivy</th><th class="n">W-L</th><th class="n w">PPG</th>'
-                               '<th class="n w">Opp</th><th class="n">Diff</th>'
+                               '<th class="n w">Opp</th><th class="n w">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>'))
     write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
