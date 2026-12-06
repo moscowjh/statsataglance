@@ -581,6 +581,9 @@ SITE_CSS = f"""\
   .recap{{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0 0;
           background:var(--surface);font-family:{SERIF};font-size:15.5px;line-height:1.5}}
   .recap a{{color:var(--accent);text-decoration:none}}
+  .jump{{text-align:right;font-size:12px;margin:-8px 0 -14px}}
+  .jump a{{color:var(--accent);text-decoration:none;font-weight:600}}
+  html{{scroll-behavior:smooth}}
   .lede{{font-family:{SERIF};font-size:15.5px;line-height:1.5;margin:-2px 0 10px}}
   /* "What the numbers mean" — a plain-words key, closed by default */
   details.key{{margin-top:26px;border-top:1px solid var(--border);padding-top:10px}}
@@ -984,7 +987,9 @@ def narrative(teams, S, games, today):
 def page_home(teams, S, games, now, as_of):
     today = now.astimezone(ET).date()
     yday = today - timedelta(days=1)
-    body = []
+    # A jump to the standings, which sit at the bottom (Jason, 2026-12-05: a
+    # middle step before deciding whether Standings earns its own tab).
+    body = ['<div class="jump"><a href="#standings">Standings ↓</a></div>']
 
     # Game nights lead with tonight's programs (Jason, 2026-12-03: the
     # audience is Ivy fans who don't follow the sport closely, and the game
@@ -1083,7 +1088,7 @@ def page_home(teams, S, games, now, as_of):
             f'<td class="n w">{f1(r.get("ppg"))}</td><td class="n w">{f1(r.get("oppg"))}</td>'
             f'<td class="n">{DASH if diff is None else f"{diff:+.1f}"}</td>'
             f'<td class="n">{S.streak(t) or DASH}</td><td class="nx">{nx}</td></tr>')
-    body.append('<h2 class="sec">Standings<span class="aside">sorted by Ivy win %</span></h2>'
+    body.append('<h2 class="sec" id="standings">Standings<span class="aside">sorted by Ivy win %</span></h2>'
                 + table_scroll('<table class="eight"><thead><tr><th>Team</th>'
                                '<th class="n">Ivy</th><th class="n">W-L</th><th class="n w">PPG</th>'
                                '<th class="n w">Opp</th><th class="n">Diff</th>'
