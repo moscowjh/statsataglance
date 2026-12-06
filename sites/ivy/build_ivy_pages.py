@@ -628,8 +628,12 @@ SITE_CSS = f"""\
   @media (max-width:520px){{ table.eight .w{{display:none}}
     table.eight td,table.eight th{{padding-left:4px;padding-right:4px}} }}
   /* schedule */
-  .chips{{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;position:sticky;
-    top:0;background:var(--bg);padding:8px 0;z-index:3}}
+  .filters{{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3;
+    margin:4px 0 12px}}
+  .chips{{display:flex;flex-wrap:wrap;gap:6px}}
+  .chips+.chips{{margin-top:6px}}
+  .chip[data-v]{{font-weight:600}}
+  #sched.rev{{display:flex;flex-direction:column-reverse}}
   .chip{{font:inherit;font-size:12px;padding:6px 11px;border:1px solid var(--border);
     background:var(--surface);color:var(--muted);cursor:pointer}}
   .chip.on{{border-color:var(--accent);color:var(--accent)}}
@@ -1108,38 +1112,52 @@ def page_home(teams, S, games, now, as_of):
 # ══ Schedule ═══════════════════════════════════════════════════════════════
 
 SCHED_JS = """
-/* -- Team filter: one attribute per row, a hash so the filter is linkable -- */
+/* -- Two filters: Upcoming/Results (default Upcoming) and team. One
+      attribute per row; the hash ("results", "penn", "results.penn") keeps
+      a filter linkable, and old "#penn" links still work. -- */
 (function(){
-  var chips=document.querySelectorAll('.chip');
-  function apply(k){
-    chips.forEach(function(c){c.classList.toggle('on',c.dataset.k===k);});
+  var st={v:'up',k:'all'}, list=document.getElementById('sched');
+  function apply(){
+    document.querySelectorAll('.chip[data-v]').forEach(function(c){c.classList.toggle('on',c.dataset.v===st.v);});
+    document.querySelectorAll('.chip[data-k]').forEach(function(c){c.classList.toggle('on',c.dataset.k===st.k);});
     document.querySelectorAll('tr[data-t]').forEach(function(r){
-      var show=k==='all'||(k==='conf'?r.classList.contains('conf'):(' '+r.dataset.t+' ').indexOf(' '+k+' ')>=0);
+      var k=st.k, done=r.hasAttribute('data-done');
+      var show=(st.v==='res')===done&&(k==='all'||(k==='conf'?r.classList.contains('conf'):(' '+r.dataset.t+' ').indexOf(' '+k+' ')>=0));
       r.classList.toggle('hide',!show);
     });
     document.querySelectorAll('.dblk').forEach(function(b){
       b.classList.toggle('hide',!b.querySelector('tr[data-t]:not(.hide)'));
     });
+    list.classList.toggle('rev',st.v==='res');  /* results: newest first */
+    document.getElementById('none').classList.toggle('hide',!!list.querySelector('.dblk:not(.hide)'));
+    var h=[st.v==='res'?'results':'',st.k==='all'?'':st.k].filter(Boolean).join('.');
+    history.replaceState(null,'',h?'#'+h:location.pathname);
   }
-  chips.forEach(function(c){c.addEventListener('click',function(){
-    history.replaceState(null,'',c.dataset.k==='all'?location.pathname:'#'+c.dataset.k);
-    apply(c.dataset.k);});});
-  var h=location.hash.slice(1);
-  apply(document.querySelector('.chip[data-k="'+h+'"]')?h:'all');
+  document.querySelectorAll('.chip').forEach(function(c){c.addEventListener('click',function(){
+    if(c.dataset.v)st.v=c.dataset.v; else st.k=c.dataset.k; apply();});});
+  location.hash.slice(1).split('.').forEach(function(p){
+    if(p==='results')st.v='res';
+    else if(document.querySelector('.chip[data-k="'+p+'"]'))st.k=p;
+  });
+  apply();
 })();
 """
 
 
 def page_schedule(teams, S, games, now, as_of):
     slug = {t: n.lower() for t, n in IVY_TEAMS.items()}
-    chips = ['<button class="chip" data-k="all">All</button>'] + [
+    today = now.astimezone(ET).date()
+    chips = ['<button class="chip" data-k="all">All teams</button>'] + [
         f'<button class="chip" data-k="{slug[t]}">{n}</button>'
-        for t, n in sorted(IVY_TEAMS.items(), key=lambda x: x[1])] + [
-        '<button class="chip" data-k="conf">Ivy vs. Ivy</button>']
+        for t, n in sorted(IVY_TEAMS.items(), key=lambda x: x[1])]
+    # "Ivy vs. Ivy" appears only once league play is near: from two weeks
+    # before the first league game (Jason, 2026-12-05: drop it until January).
+    conf = [g for g in games if g.conf]
+    if conf and (conf[0].completed or conf[0].et_date <= today + timedelta(days=14)):
+        chips.append('<button class="chip" data-k="conf">Ivy vs. Ivy</button>')
     by_day = defaultdict(list)
     for g in games:
         by_day[g.et_date].append(g)
-    today = now.astimezone(ET).date()
     blocks = []
     for d in sorted(by_day):
         rows = []
@@ -1167,7 +1185,8 @@ def page_schedule(teams, S, games, now, as_of):
             if g.neutral:
                 ven = "Neutral · " + ven
             rows.append(
-                f'<tr data-t="{keys}"{" class=\"conf\"" if g.conf else ""}>'
+                f'<tr data-t="{keys}"{" class=\"conf\"" if g.conf else ""}'
+                f'{" data-done" if g.completed else ""}>'
                 f'<td class="t">{when}</td>'
                 f'<td>{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
                 f'<td class="tv">{tv(g)}</td><td class="r">{res}</td></tr>')
@@ -1176,11 +1195,15 @@ def page_schedule(teams, S, games, now, as_of):
                       f'{day_label(d, long=True)}{mark}</div>'
                       + table_scroll(f'<table class="sched"><tbody>{"".join(rows)}'
                                      '</tbody></table>') + '</div>')
-    body = (f'<div class="chips">{"".join(chips)}</div>'
+    body = ('<div class="filters"><div class="chips">'
+            '<button class="chip" data-v="up">Upcoming</button>'
+            '<button class="chip" data-v="res">Results</button></div>'
+            f'<div class="chips">{"".join(chips)}</div></div>'
             '<p class="note" style="margin-top:0">All times Eastern. “at” = road game, '
             '“vs.” = neutral site. A green edge marks an Ivy League game. '
             'TV listings are ESPN’s, and are blank where ESPN has none yet.</p>'
-            + "".join(blocks))
+            + '<p class="note hide" id="none">No games to show.</p>'
+            + f'<div id="sched">{"".join(blocks)}</div>')
     write("/schedule/", shell("/schedule/", "Schedule — Ivy League Women’s Basketball 2026–27",
                               body, "Every game for all eight Ivy League women’s "
                               "basketball teams, 2026–27.", as_of, SCHED_JS))
