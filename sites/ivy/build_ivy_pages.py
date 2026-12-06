@@ -1201,9 +1201,6 @@ def page_schedule(teams, S, games, now, as_of):
             '<button class="chip" data-v="res">Results</button>'
             '<button class="chip" data-v="all">Full season</button></div>'
             f'<div class="chips">{"".join(chips)}</div></div>'
-            '<p class="note" style="margin-top:0">All times Eastern. “at” = road game, '
-            '“vs.” = neutral site. A green edge marks an Ivy League game. '
-            'TV listings are ESPN’s, and are blank where ESPN has none yet.</p>'
             + '<p class="note hide" id="none">No games to show.</p>'
             + f'<div id="sched">{"".join(blocks)}</div>')
     write("/schedule/", shell("/schedule/", "Schedule — Ivy League Women’s Basketball 2026–27",
