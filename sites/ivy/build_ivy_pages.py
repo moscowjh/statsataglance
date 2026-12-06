@@ -1189,8 +1189,12 @@ def page_schedule(teams, S, games, now, as_of):
                 f'<tr data-t="{keys}"{" class=\"conf\"" if g.conf else ""}'
                 f'{" data-done" if g.completed else ""}>'
                 f'<td class="t">{when}</td>'
-                f'<td>{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
-                f'<td class="tv">{tv(g)}</td><td class="r">{res}</td></tr>')
+                # Finished games drop the TV column (Jason, 2026-12-05).
+                + (f'<td colspan="2">{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
+                   if g.completed else
+                   f'<td>{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
+                   f'<td class="tv">{tv(g)}</td>')
+                + f'<td class="r">{res}</td></tr>')
         mark = ' <span class="mu">· today</span>' if d == today else ""
         blocks.append(f'<div class="dblk" id="d{d:%Y%m%d}"><div class="day">'
                       f'{day_label(d, long=True)}{mark}</div>'
