@@ -1097,12 +1097,7 @@ def page_home(teams, S, games, now, as_of):
                                '<th class="n">Ivy</th><th class="n">W-L</th><th class="n w">PPG</th>'
                                '<th class="n w">Opp</th><th class="n">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
-                               + "".join(rows) + '</tbody></table>')
-                + '<p class="note">Ivy is the record in league games, which start in '
-                  'January (until then it reads 0-0 for everyone, and the overall '
-                  'record decides the order); W-L is the overall record. PPG is points scored per game, Opp points allowed per '
-                  'game (both on wider screens only), and Diff the average margin. Strk is the current run of wins '
-                  '(W) or losses (L).</p>')
+                               + "".join(rows) + '</tbody></table>'))
     write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
                      "\n".join(body),
                      "Scores, schedules and game programs for Ivy League women’s basketball.",
