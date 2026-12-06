@@ -578,6 +578,9 @@ SITE_CSS = f"""\
   .draft p{{font-family:{SERIF};font-size:16.5px;line-height:1.6}}
   .draft p a{{color:var(--accent);text-decoration:none}}
   .note{{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:6px}}
+  .recap{{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0 0;
+          background:var(--surface);font-family:{SERIF};font-size:15.5px;line-height:1.5}}
+  .recap a{{color:var(--accent);text-decoration:none}}
   .lede{{font-family:{SERIF};font-size:15.5px;line-height:1.5;margin:-2px 0 10px}}
   /* "What the numbers mean" — a plain-words key, closed by default */
   details.key{{margin-top:26px;border-top:1px solid var(--border);padding-top:10px}}
@@ -986,12 +989,9 @@ def page_home(teams, S, games, now, as_of):
     todays = [g for g in games if g.et_date == today]
     game_night = any(not g.completed for g in todays)
     if game_night:
-        n = len(todays)
         body.append('<h2 class="sec">Tonight<span class="aside">'
                     f'{day_label(today, long=True)}</span></h2>'
-                    f'<p class="lede">{"One Ivy game" if n == 1 else f"{n} Ivy games"} '
-                    'tonight. Tap a game for its program: every player on both '
-                    'rosters, who to watch, and how the teams compare.</p>'
+                    '<p class="lede">Tap a game for a complete preview.</p>'
                     f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
 
     text, draft = read_ed("whats_new.md")
@@ -1018,6 +1018,13 @@ def page_home(teams, S, games, now, as_of):
         body.append(f'<h2 class="sec">{head}<span class="aside">'
                     f'{day_label(last[0].et_date, long=True)}</span></h2>'
                     f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
+        # The editorial recap of those results. recap.md names the game date
+        # it covers (`<!-- games: YYYY-MM-DD -->`), and the box shows only
+        # when that matches, so a morning build never pairs today's scores
+        # with yesterday's sentence.
+        rc = recap_for(last[0].et_date)
+        if rc:
+            body.append(f'<div class="recap">{md(rc)}</div>')
 
     # Today's games stay in "Tonight" once final (with their score), rather
     # than vanishing until tomorrow's "Last night". On a game night that
@@ -1032,10 +1039,20 @@ def page_home(teams, S, games, now, as_of):
             body.append(f'<h2 class="sec">{head}<span class="aside">'
                         f'{day_label(d, long=True)}</span></h2>'
                         f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
+        # The rest of the current block of games: Mon-Thu or Fri-Sun (Jason,
+        # 2026-12-05). When the block is done, show the next block that has
+        # games, so the list stays around half a dozen.
         later = [g for g in games if not g.completed
-                 and d < g.et_date <= d + timedelta(days=6)]
+                 and d < g.et_date <= block_end(d)]
+        head = "Later this week"
+        if not later:
+            rest = [g for g in games if not g.completed and g.et_date > d]
+            if rest:
+                end = block_end(rest[0].et_date)
+                later = [g for g in rest if g.et_date <= end]
+                head = "Coming up"
         if later:
-            body.append('<h2 class="sec">Later this week</h2>'
+            body.append(f'<h2 class="sec">{head}</h2>'
                         f'<div class="cards">{"".join(game_card(teams, S, g, True) for g in later)}</div>')
 
     # The eight.
@@ -1681,6 +1698,23 @@ def page_box(teams, S, g, box, as_of):
 import re as _re
 
 REF = IVY.site_dir / "reference"
+
+
+def block_end(d):
+    """Last day of d's block of games: Thursday for Mon-Thu, Sunday for Fri-Sun."""
+    return d + timedelta(days=(3 - d.weekday()) if d.weekday() <= 3 else (6 - d.weekday()))
+
+
+def recap_for(day):
+    """recap.md's text if its `<!-- games: YYYY-MM-DD -->` line names `day`."""
+    try:
+        raw = (REF / "recap.md").read_text()
+    except FileNotFoundError:
+        return None
+    m = _re.search(r"<!--\s*games:\s*(\d{4}-\d{2}-\d{2})\s*-->", raw)
+    if not m or m.group(1) != day.isoformat():
+        return None
+    return read_ed("recap.md")[0]
 
 
 def read_ed(name):
