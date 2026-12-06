@@ -619,7 +619,11 @@ SITE_CSS = f"""\
   .sw{{display:inline-block;width:3px;height:12px;margin-right:7px;vertical-align:-1px}}
   /* the eight */
   table.eight td,table.eight th{{white-space:nowrap}}
-  table.eight .nx{{color:var(--muted);font-size:11.5px}}
+  table.eight .nx{{color:var(--muted);font-size:11.5px;line-height:1.35}}
+  table.eight .nx .dt{{font-size:10.5px}}
+  /* phone: drop PPG/Opp so the table fits without sideways scrolling */
+  @media (max-width:520px){{ table.eight .w{{display:none}}
+    table.eight td,table.eight th{{padding-left:4px;padding-right:4px}} }}
   /* schedule */
   .chips{{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;position:sticky;
     top:0;background:var(--bg);padding:8px 0;z-index:3}}
@@ -1070,25 +1074,25 @@ def page_home(teams, S, games, now, as_of):
         if ng:
             o = ng.other(t)
             where = "vs." if ng.neutral or ng.home.tid == t else "at"
-            nx = (f'<a href="{game_path(ng)}">{ng.et.strftime("%b %-d")} {where} '
-                  f'{esc(team(teams, o.tid, o.name, o.short).short)}</a>')
+            nx = (f'<a href="{game_path(ng)}"><span class="dt">{ng.et.strftime("%b %-d")}</span>'
+                  f'<br>{where} {esc(team(teams, o.tid, o.name, o.short).short)}</a>')
         diff = r.get("diff")
         rows.append(
             f'<tr><td><i class="sw" style="background:{tm.color}"></i><b>{tlink(teams, t)}</b></td>'
             f'<td class="n">{rec(S.record(t, True))}</td><td class="n">{rec(S.record(t))}</td>'
-            f'<td class="n">{f1(r.get("ppg"))}</td><td class="n">{f1(r.get("oppg"))}</td>'
+            f'<td class="n w">{f1(r.get("ppg"))}</td><td class="n w">{f1(r.get("oppg"))}</td>'
             f'<td class="n">{DASH if diff is None else f"{diff:+.1f}"}</td>'
             f'<td class="n">{S.streak(t) or DASH}</td><td class="nx">{nx}</td></tr>')
     body.append('<h2 class="sec">Standings<span class="aside">sorted by Ivy win %</span></h2>'
                 + table_scroll('<table class="eight"><thead><tr><th>Team</th>'
-                               '<th class="n">Ivy</th><th class="n">W-L</th><th class="n">PPG</th>'
-                               '<th class="n">Opp</th><th class="n">Diff</th>'
+                               '<th class="n">Ivy</th><th class="n">W-L</th><th class="n w">PPG</th>'
+                               '<th class="n w">Opp</th><th class="n">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>')
                 + '<p class="note">Ivy is the record in league games, which start in '
                   'January (until then it reads 0-0 for everyone, and the overall '
                   'record decides the order); W-L is the overall record. PPG is points scored per game, Opp points allowed per '
-                  'game, and Diff the average margin. Strk is the current run of wins '
+                  'game (both on wider screens only), and Diff the average margin. Strk is the current run of wins '
                   '(W) or losses (L).</p>')
     write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
                      "\n".join(body),
