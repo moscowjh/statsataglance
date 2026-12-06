@@ -578,7 +578,7 @@ SITE_CSS = f"""\
   .draft p{{font-family:{SERIF};font-size:16.5px;line-height:1.6}}
   .draft p a{{color:var(--accent);text-decoration:none}}
   .note{{color:var(--muted);font-size:11.5px;line-height:1.6;margin-top:6px}}
-  .recap{{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0 0;
+  .recap{{border-left:3px solid var(--accent);padding:8px 12px;margin:10px 0 12px;
           background:var(--surface);font-family:{SERIF};font-size:15.5px;line-height:1.5}}
   .recap a{{color:var(--accent);text-decoration:none}}
   .jump{{text-align:right;font-size:12px;margin:-8px 0 -14px}}
@@ -995,18 +995,7 @@ def page_home(teams, S, games, now, as_of):
     # middle step before deciding whether Standings earns its own tab).
     body = ['<div class="jump"><a href="#standings">Standings ↓</a></div>']
 
-    # Game nights lead with tonight's programs (Jason, 2026-12-03: the
-    # audience is Ivy fans who don't follow the sport closely, and the game
-    # program is what they come for — often from the arena). The section is
-    # built first and placed by `game_night` below.
-    todays = [g for g in games if g.et_date == today]
-    game_night = any(not g.completed for g in todays)
-    if game_night:
-        body.append('<h2 class="sec">Tonight<span class="aside">'
-                    f'{day_label(today, long=True)}</span></h2>'
-                    '<p class="lede">Tap a game for a complete preview.</p>'
-                    f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
-
+    # What's new comes first, above today's games (Jason, 2026-12-06).
     text, draft = read_ed("whats_new.md")
     if text:
         lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + 'What’s new in Ivy WBB'
@@ -1019,6 +1008,18 @@ def page_home(teams, S, games, now, as_of):
                     'by a written note</div>'
                     f'<p>{narrative(teams, S, games, today)}</p></div>')
 
+    # Then, on game nights, tonight's programs (Jason, 2026-12-03: the
+    # audience is Ivy fans who don't follow the sport closely, and the game
+    # program is what they come for — often from the arena). The section is
+    # built first and placed by `game_night` below.
+    todays = [g for g in games if g.et_date == today]
+    game_night = any(not g.completed for g in todays)
+    if game_night:
+        body.append('<h2 class="sec">Tonight<span class="aside">'
+                    f'{day_label(today, long=True)}</span></h2>'
+                    '<p class="lede">Tap a game for a complete preview.</p>'
+                    f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
+
     last = [g for g in games if g.completed and g.et_date == yday]
     head = "Last night"
     if not last:
@@ -1028,20 +1029,20 @@ def page_home(teams, S, games, now, as_of):
             last = [g for g in done if g.et_date == d]
             head = "Latest results"
     if last:
-        body.append(f'<h2 class="sec">{head}<span class="aside">'
-                    f'{day_label(last[0].et_date, long=True)}</span></h2>'
-                    f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
-        # The editorial recap of those results. recap.md names the game date
+        # The editorial recap of those results sits at the top of the section,
+        # above the scores (Jason, 2026-12-06). recap.md names the game date
         # it covers (`<!-- games: YYYY-MM-DD -->`), and the box shows only
         # when that matches, so a morning build never pairs today's scores
         # with yesterday's sentence.
         rc = recap_for(last[0].et_date)
-        if rc:
-            body.append(f'<div class="recap">{md(rc)}</div>')
+        body.append(f'<h2 class="sec">{head}<span class="aside">'
+                    f'{day_label(last[0].et_date, long=True)}</span></h2>'
+                    + (f'<div class="recap">{md(rc)}</div>' if rc else '')
+                    + f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
 
     # Today's games stay in "Tonight" once final (with their score), rather
     # than vanishing until tomorrow's "Last night". On a game night that
-    # section is already at the top of the page.
+    # section already sits just under What's new.
     up = todays or [g for g in games if not g.completed and g.et_date > today]
     if up:
         d = up[0].et_date
