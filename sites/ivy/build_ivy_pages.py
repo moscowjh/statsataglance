@@ -15,7 +15,7 @@ Writes static HTML into `sites/ivy/public/` (gitignored), which
 soft launch: `config.PUBLIC` controls robots.txt, the sitemap and noindex.
 
 Pages:
-    /                   Home — draft narrative, last night, tonight/next, the eight
+    /                   Home — draft narrative, last night, tonight/next, standings
     /schedule/          Every game for all eight, filterable by team
     /games/<event_id>/  One URL per game involving an Ivy team. Before tip it is
                         a GAME PROGRAM; once final the same URL is the box score.
@@ -618,7 +618,7 @@ SITE_CSS = f"""\
   .gc .kick.conf{{color:var(--accent)}}
   .sw{{display:inline-block;width:3px;height:12px;margin-right:7px;vertical-align:-1px}}
   /* the eight */
-  table.eight td:first-child{{white-space:nowrap}}
+  table.eight td,table.eight th{{white-space:nowrap}}
   table.eight .nx{{color:var(--muted);font-size:11.5px}}
   /* schedule */
   .chips{{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;position:sticky;
@@ -1055,9 +1055,12 @@ def page_home(teams, S, games, now, as_of):
             body.append(f'<h2 class="sec">{head}</h2>'
                         f'<div class="cards">{"".join(game_card(teams, S, g, True) for g in later)}</div>')
 
-    # The eight.
+    # Standings: Ivy win %, then overall win % (Jason, 2026-12-05).
     rows = []
-    order = sorted(IVY_TEAMS, key=lambda t: (-(S.record(t)[0] / max(1, sum(S.record(t)))),
+
+    def pct(wl):
+        return wl[0] / max(1, sum(wl))
+    order = sorted(IVY_TEAMS, key=lambda t: (-pct(S.record(t, True)), -pct(S.record(t)),
                                               -S.record(t)[0], IVY_TEAMS[t]))
     for t in order:
         tm = teams[t]
@@ -1072,19 +1075,19 @@ def page_home(teams, S, games, now, as_of):
         diff = r.get("diff")
         rows.append(
             f'<tr><td><i class="sw" style="background:{tm.color}"></i><b>{tlink(teams, t)}</b></td>'
-            f'<td class="n">{rec(S.record(t))}</td><td class="n">{rec(S.record(t, True))}</td>'
+            f'<td class="n">{rec(S.record(t, True))}</td><td class="n">{rec(S.record(t))}</td>'
             f'<td class="n">{f1(r.get("ppg"))}</td><td class="n">{f1(r.get("oppg"))}</td>'
             f'<td class="n">{DASH if diff is None else f"{diff:+.1f}"}</td>'
             f'<td class="n">{S.streak(t) or DASH}</td><td class="nx">{nx}</td></tr>')
-    body.append('<h2 class="sec">The eight<span class="aside">sorted by win %</span></h2>'
+    body.append('<h2 class="sec">Standings<span class="aside">sorted by Ivy win %</span></h2>'
                 + table_scroll('<table class="eight"><thead><tr><th>Team</th>'
-                               '<th class="n">W-L</th><th class="n">Ivy</th><th class="n">PPG</th>'
+                               '<th class="n">Ivy</th><th class="n">W-L</th><th class="n">PPG</th>'
                                '<th class="n">Opp</th><th class="n">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>')
-                + '<p class="note">W-L is the overall record; Ivy is the record in '
-                  'league games, which start in January (until then it reads 0-0 for '
-                  'everyone). PPG is points scored per game, Opp points allowed per '
+                + '<p class="note">Ivy is the record in league games, which start in '
+                  'January (until then it reads 0-0 for everyone, and the overall '
+                  'record decides the order); W-L is the overall record. PPG is points scored per game, Opp points allowed per '
                   'game, and Diff the average margin. Strk is the current run of wins '
                   '(W) or losses (L).</p>')
     write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
