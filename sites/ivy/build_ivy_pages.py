@@ -34,7 +34,7 @@ Usage:
 import json
 import shutil
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape as esc
 from zoneinfo import ZoneInfo
 
@@ -987,70 +987,37 @@ def narrative(teams, S, games, today):
 
 
 def page_home(teams, S, games, now, as_of):
-    today = now.astimezone(ET).date()
+    now_et = now.astimezone(ET)
+    today = now_et.date()
     yday = today - timedelta(days=1)
+    todays = [g for g in games if g.et_date == today]
+    # Overnight (Jason, 2026-12-07): once the day's games are all final (the
+    # ~10:52 PM build) and until the 5:07 AM build, the page shows the finals
+    # and the next games under dated headings, since "Tonight" or "Tomorrow"
+    # would be wrong by 3 AM, and no What's new: the old one is stale and the
+    # next one goes live with the morning publish.
+    overnight = now_et.hour < 5 or (now_et.hour >= 21 and all(g.completed for g in todays))
     # A jump to the standings, which sit at the bottom (Jason, 2026-12-05: a
     # middle step before deciding whether Standings earns its own tab).
     body = ['<div class="jump"><a href="#standings">Standings ↓</a></div>']
 
-    # What's new comes first, above today's games (Jason, 2026-12-06).
+    # What's new comes first, above today's games (Jason, 2026-12-06). It
+    # names the game day it was written for (`<!-- for: YYYY-MM-DD -->`) and
+    # shows on that day only, so fresh scores never sit under yesterday's
+    # text. On a day without Ivy games the latest one stays up.
     text, draft = read_ed("whats_new.md")
-    if text:
+    if text and not overnight and (ed_date("whats_new.md", "for") == today or not todays):
         lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + 'What’s new in Ivy WBB'
         body.append(f'<div class="draft"><div class="lab">{lab}</div>'
                     f'<div class="ed">{md(text)}</div></div>')
-    else:
-        # No written note yet: fall back to the generated placeholder, labelled.
+    elif not text and not (REF / "whats_new.md").exists():
+        # No written note at all: fall back to the generated placeholder, labelled.
         body.append('<div class="draft"><div class="lab"><b>Draft placeholder</b> · '
                     'what’s new in Ivy WBB — generated from the data, to be replaced '
                     'by a written note</div>'
                     f'<p>{narrative(teams, S, games, today)}</p></div>')
 
-    # Then, on game nights, tonight's programs (Jason, 2026-12-03: the
-    # audience is Ivy fans who don't follow the sport closely, and the game
-    # program is what they come for — often from the arena). The section is
-    # built first and placed by `game_night` below.
-    todays = [g for g in games if g.et_date == today]
-    game_night = any(not g.completed for g in todays)
-    if game_night:
-        body.append('<h2 class="sec">Tonight<span class="aside">'
-                    f'{day_label(today, long=True)}</span></h2>'
-                    '<p class="lede">Tap a game for a complete preview.</p>'
-                    f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
-
-    last = [g for g in games if g.completed and g.et_date == yday]
-    head = "Last night"
-    if not last:
-        done = [g for g in games if g.completed and g.et_date < today]
-        if done:
-            d = done[-1].et_date
-            last = [g for g in done if g.et_date == d]
-            head = "Latest results"
-    if last:
-        # The editorial recap of those results sits at the top of the section,
-        # above the scores (Jason, 2026-12-06). recap.md names the game date
-        # it covers (`<!-- games: YYYY-MM-DD -->`), and the box shows only
-        # when that matches, so a morning build never pairs today's scores
-        # with yesterday's sentence.
-        rc = recap_for(last[0].et_date)
-        body.append(f'<h2 class="sec">{head}<span class="aside">'
-                    f'{day_label(last[0].et_date, long=True)}</span></h2>'
-                    + (f'<div class="recap">{md(rc)}</div>' if rc else '')
-                    + f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
-
-    # Today's games stay in "Tonight" once final (with their score), rather
-    # than vanishing until tomorrow's "Last night". On a game night that
-    # section already sits just under What's new.
-    up = todays or [g for g in games if not g.completed and g.et_date > today]
-    if up:
-        d = up[0].et_date
-        nxt = [g for g in up if g.et_date == d]
-        head = "Tonight" if d == today else ("Tomorrow" if d == today + timedelta(1)
-                                             else "Next up")
-        if not game_night:
-            body.append(f'<h2 class="sec">{head}<span class="aside">'
-                        f'{day_label(d, long=True)}</span></h2>'
-                        f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
+    def later_block(d):
         # The rest of the current block of games: Mon-Thu or Fri-Sun (Jason,
         # 2026-12-05). When the block is done, show the next block that has
         # games, so the list stays around half a dozen.
@@ -1066,6 +1033,68 @@ def page_home(teams, S, games, now, as_of):
         if later:
             body.append(f'<h2 class="sec">{head}</h2>'
                         f'<div class="cards">{"".join(game_card(teams, S, g, True) for g in later)}</div>')
+
+    if overnight:
+        done = [g for g in games if g.completed and g.et_date <= today]
+        if done:
+            d = done[-1].et_date
+            fin = [g for g in done if g.et_date == d]
+            rc = recap_for(d)
+            body.append(f'<h2 class="sec">Final scores · {day_label(d)}</h2>'
+                        + (f'<div class="recap">{md(rc)}</div>' if rc else '')
+                        + f'<div class="cards">{"".join(game_card(teams, S, g) for g in fin)}</div>')
+        up = [g for g in games if not g.completed and g.et_date >= today]
+        if up:
+            d = up[0].et_date
+            nxt = [g for g in up if g.et_date == d]
+            body.append(f'<h2 class="sec">Games of {day_label(d)}</h2>'
+                        f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
+            later_block(d)
+    else:
+        # Then, on game nights, tonight's programs (Jason, 2026-12-03: the
+        # audience is Ivy fans who don't follow the sport closely, and the game
+        # program is what they come for — often from the arena).
+        game_night = any(not g.completed for g in todays)
+        if game_night:
+            body.append('<h2 class="sec">Tonight<span class="aside">'
+                        f'{day_label(today, long=True)}</span></h2>'
+                        '<p class="lede">Tap a game for a complete preview.</p>'
+                        f'<div class="cards">{"".join(game_card(teams, S, g) for g in todays)}</div>')
+
+        last = [g for g in games if g.completed and g.et_date == yday]
+        head = "Last night"
+        if not last:
+            done = [g for g in games if g.completed and g.et_date < today]
+            if done:
+                d = done[-1].et_date
+                last = [g for g in done if g.et_date == d]
+                head = "Latest results"
+        if last:
+            # The editorial recap of those results sits at the top of the
+            # section, above the scores (Jason, 2026-12-06). recap.md names the
+            # game date it covers (`<!-- games: YYYY-MM-DD -->`), and the box
+            # shows only when that matches, so a morning build never pairs
+            # today's scores with yesterday's sentence.
+            rc = recap_for(last[0].et_date)
+            body.append(f'<h2 class="sec">{head}<span class="aside">'
+                        f'{day_label(last[0].et_date, long=True)}</span></h2>'
+                        + (f'<div class="recap">{md(rc)}</div>' if rc else '')
+                        + f'<div class="cards">{"".join(game_card(teams, S, g) for g in last)}</div>')
+
+        # Today's games stay in "Tonight" once final (with their score), rather
+        # than vanishing until tomorrow's "Last night". On a game night that
+        # section already sits just under What's new.
+        up = todays or [g for g in games if not g.completed and g.et_date > today]
+        if up:
+            d = up[0].et_date
+            nxt = [g for g in up if g.et_date == d]
+            head = "Tonight" if d == today else ("Tomorrow" if d == today + timedelta(1)
+                                                 else "Next up")
+            if not game_night:
+                body.append(f'<h2 class="sec">{head}<span class="aside">'
+                            f'{day_label(d, long=True)}</span></h2>'
+                            f'<div class="cards">{"".join(game_card(teams, S, g) for g in nxt)}</div>')
+            later_block(d)
 
     # Standings: Ivy win %, then overall win % (Jason, 2026-12-05).
     rows = []
@@ -1739,14 +1768,19 @@ def block_end(d):
 
 def recap_for(day):
     """recap.md's text if its `<!-- games: YYYY-MM-DD -->` line names `day`."""
-    try:
-        raw = (REF / "recap.md").read_text()
-    except FileNotFoundError:
-        return None
-    m = _re.search(r"<!--\s*games:\s*(\d{4}-\d{2}-\d{2})\s*-->", raw)
-    if not m or m.group(1) != day.isoformat():
+    if ed_date("recap.md", "games") != day:
         return None
     return read_ed("recap.md")[0]
+
+
+def ed_date(name, key):
+    """The date in an editorial file's `<!-- key: YYYY-MM-DD -->` line, or None."""
+    try:
+        raw = (REF / name).read_text()
+    except FileNotFoundError:
+        return None
+    m = _re.search(r"<!--\s*" + key + r":\s*(\d{4}-\d{2}-\d{2})\s*-->", raw)
+    return date.fromisoformat(m.group(1)) if m else None
 
 
 def read_ed(name):
@@ -1755,8 +1789,11 @@ def read_ed(name):
         text = p.read_text().strip()
     except FileNotFoundError:
         return None, False
-    draft = text.startswith("<!-- draft -->")
-    text = _re.sub(r"^<!--.*?-->\s*", "", text, flags=_re.S).strip()
+    # Leading comment lines (`<!-- draft -->`, `<!-- for: ... -->`, ...) are
+    # metadata, in any order.
+    lead = _re.match(r"(?:<!--.*?-->\s*)*", text, flags=_re.S).group(0)
+    draft = "<!-- draft -->" in lead
+    text = text[len(lead):].strip()
     return (text or None), draft
 
 
