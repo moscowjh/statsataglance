@@ -783,11 +783,9 @@ SITE_CSS = f"""\
   .edbox{{border-left:3px solid var(--c,var(--accent));padding:2px 0 2px 14px}}
   .empty{{color:var(--muted);font-size:12px;font-style:italic}}
   /* "The take": one or two lines inside the program header, no section of its own */
-  .take{{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;
-    text-align:center}}
+  .take{{border-top:1px solid var(--border);margin-top:10px;padding-top:10px}}
   .take .edlab{{margin-bottom:3px;color:var(--accent)}}
-  .take .ed{{font-size:15.5px;line-height:1.5;font-style:italic;max-width:560px;
-    margin:0 auto}}
+  .take .ed{{font-size:15.5px;line-height:1.5}}
   /* team page */
   .thd{{display:flex;gap:14px;align-items:flex-start}}
   .thd .crest{{width:64px;height:64px;flex:0 0 auto;border:1px solid var(--border);
