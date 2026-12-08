@@ -1,2 +1,1 @@
-<!-- draft -->
 Harvard (8-5) has beaten three power-conference teams (Boston College, Syracuse, Pitt) and won 68-58 at Marshall on Sunday, the Herd's first home loss. The Crimson were outrebounded 46-28 but forced 23 turnovers. Karlee White (17.4 points) and Abigail Wright, who had 21 and 11 at Marshall, do the scoring. Sophomore Olivia Jones does everything else; she had 7 steals Sunday. Next: UC Davis on Dec. 20, then at Texas on Dec. 28.

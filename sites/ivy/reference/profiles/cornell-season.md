@@ -1,2 +1,1 @@
-<!-- draft -->
 Cornell (6-5) is 5-0 at home for the first time since 2018-19 and has won two straight. No one averages double figures: seven players score 5 to 9 a game, and the bench's 26.8 points a game rank second in the Ivy. The weakness is the three: about 40% of Cornell's shots come from deep, but it makes only 23%. Trinity Jones has had two of her best games in the past week, 17 at Siena and 15 against Le Moyne. Tuesday: St. Bonaventure.

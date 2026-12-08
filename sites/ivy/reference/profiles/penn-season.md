@@ -1,2 +1,1 @@
-<!-- draft -->
 Penn (9-3) is the Ivy's best shooting team inside the arc. Its losses came to No. 23 North Carolina, No. 10 UCLA and Temple in the Big 5 final, where the Quakers went 1 for 15 from three after halftime. Senior guard Mataya Gayle led that game with 16 points and 7 assists. Freshman Rachel Thatcher leads the team in minutes and passes like a veteran. Next: William & Mary at the Palestra, Dec. 18.

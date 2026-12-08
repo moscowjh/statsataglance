@@ -1,2 +1,1 @@
-<!-- draft -->
 Brown (6-6) has won two straight, over George Washington and non-Division I Nichols. Opponents make about 35% of their threes against the Bears, one of the highest rates allowed in the country. Gia Powell leads the scoring at 10.1 a game, and Aima Ofunrein is one of the Ivies' most efficient shooters. Olivia Young does the dirty work: 6.1 rebounds in a team-high 30 minutes. Wednesday: at New Hampshire.
