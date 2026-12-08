@@ -1,1 +1,2 @@
-Against Brown (4-6), opponents are making about 35% from deep, one of the highest rates allowed in the country. A bright spot on offense is 6-1 junior forward Aima Ofunrein, who leads the Ivies with a 64% effective field-goal percentage. Gia Powell is an outside threat and leads the team in scoring at 10.7.
+<!-- draft -->
+Brown (6-6) has won two straight, over George Washington and non-Division I Nichols. Opponents make about 35% of their threes against the Bears, one of the highest rates allowed in the country. Gia Powell leads the scoring at 10.1 a game, and Aima Ofunrein is one of the Ivies' most efficient shooters. Olivia Young does the dirty work: 6.1 rebounds in a team-high 30 minutes. Wednesday: at New Hampshire.

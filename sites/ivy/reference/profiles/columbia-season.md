@@ -1,1 +1,2 @@
-Columbia (7-3) is the Ivy's top team in ESPN's BPI (43rd) and has won four straight since facing three top-20 teams. Sweeping the Hawai'i tournament, including a 68-45 win over Stanford, earned the Lions the USBWA's national team of the week. The Lions make 37% of their threes, 21st in the country, and Riley Weiss rates 61st nationally by ESPN's net points. Sunday: at Wagner.
+<!-- draft -->
+Columbia (8-3) is the Ivy's top team in ESPN's BPI and has won five straight since facing three top-20 teams, including a sweep in Hawai'i that earned national team-of-the-week honors. The Lions make 37% of their threes, 21st in the country, and Riley Weiss scores 18.2 a game. Wednesday: at Saint Joseph's.
