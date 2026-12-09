@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""fetch_data.py — pull everything the Ivy prototype needs from ESPN NCAAW.
+"""fetch_data.py — pull everything the Ivy site needs from ESPN.
 
-LOCAL PROTOTYPE. Writes raw ESPN JSON under `sites/ivy/data/` (gitignored by
-the repo-wide `sites/*/data/` rule). The build script reads only these files,
+One side per run: women's by default (ESPN NCAAW), men's with IVY_GENDER=men
+(ESPN men's college basketball). See config.py. Writes raw ESPN JSON under
+`sites/ivy/data/` (women's) or `sites/ivy/data/men/` (men's), both gitignored
+by the repo-wide `sites/*/data/` rule. The build script reads only these files,
 so a build never touches the network.
 
 What is fetched, and why each piece:
@@ -40,8 +42,14 @@ full ESPN outage would have deployed a site with no teams. Now data is split:
 `ALLOW_PARTIAL=1` (the "allow_partial" box on Run workflow) downgrades a
 required failure to a warning, for the day a gap beats not shipping.
 
+Men's only: each Ivy team's info must name the Ivy League's ESPN group
+(IVY_GROUP_ID), or the run fails. The ids were verified for women's in
+November; this keeps a wrong men's id from building a page for the wrong
+school. Women's skips the check, so its behaviour is unchanged.
+
 Usage:
     .venv/bin/python sites/ivy/fetch_data.py
+    IVY_GENDER=men .venv/bin/python sites/ivy/fetch_data.py
 """
 
 import json
@@ -53,7 +61,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from sag.adapters import espn
 
-from config import (ESPN_LEAGUE, IVY, IVY_TEAMS, PREV_SEASON)
+from config import (ESPN_LEAGUE, GENDER, IVY, IVY_GROUP_ID, IVY_TEAMS, MEN,
+                    PREV_SEASON)
 
 RAW = IVY.data_dir / "raw"
 DIRS = {k: RAW / k for k in ("teams", "schedules", "rosters", "summaries")}
@@ -100,6 +109,7 @@ def main():
     for d in DIRS.values():
         d.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
+    print(f"side: {GENDER} ({ESPN_LEAGUE}) → {IVY.data_dir}")
 
     # 1. Ivy schedules, both seasons.
     ivy_ids = list(IVY_TEAMS)
@@ -135,6 +145,15 @@ def main():
     def fetch_team(tid):
         required = tid in IVY_TEAMS
         info = get(espn.team_path(ESPN_LEAGUE, tid), f"team {tid}", required)
+        if info is not None and MEN and required:
+            t = info.get("team") or {}
+            grp = (t.get("groups") or {}).get("id")
+            print(f"  men's {IVY_TEAMS[tid]}: id {tid} = {t.get('displayName')!r}, "
+                  f"group {grp}")
+            if grp != IVY_GROUP_ID or IVY_TEAMS[tid] not in (t.get("displayName") or ""):
+                FAILED["required"].append(
+                    f"team {tid}: expected {IVY_TEAMS[tid]} in Ivy group "
+                    f"{IVY_GROUP_ID}, ESPN says {t.get('displayName')!r} in group {grp}")
         if info is not None:
             save(DIRS["teams"] / f"{tid}.json", info)
         roster = get(espn.roster_path(ESPN_LEAGUE, tid), f"roster {tid}",

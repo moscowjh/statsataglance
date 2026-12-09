@@ -111,23 +111,26 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
-          import html, re, pathlib
-          pub = pathlib.Path("sites/ivy/public")
+          import html, os, re, pathlib
+          # PREVIEW_SIDE is "men" for the men's preview below; unset = women's.
+          side = os.environ.get("PREVIEW_SIDE", "")
+          pub = pathlib.Path("sites/ivy/public") / side
+          data = pathlib.Path("sites/ivy/data") / side
           for page in ("index.html", "teams/index.html"):
               t = (pub / page).read_text()
               t = re.sub(r"<(script|style|head)\b.*?</\1>", " ", t, flags=re.S)
               t = re.sub(r"</(p|div|tr|h2|h3|li|dt)>", "\n", t)
               t = html.unescape(re.sub(r"<[^>]+>", " ", t))
               lines = [re.sub(r"[ \t]+", " ", l).strip() for l in t.splitlines()]
-              print(f"\n## /{page.removesuffix('index.html')}\n```")
+              print(f"\n## /{side + '/' if side else ''}{page.removesuffix('index.html')}\n```")
               print("\n".join(l for l in lines if l))
               print("```")
           # Division I is inferred from ESPN's inconsistent group data (Team in
           # build_ivy_pages.py). List every team ESPN does NOT file under
           # parent "50", with its raw groups, to catch the next new quirk.
           import json
-          print("\n## Fetched teams not filed under Division I (parent 50): check the D-I rule\n```")
-          for f in sorted(pathlib.Path("sites/ivy/data/raw/teams").glob("*.json")):
+          print(f"\n## {side or 'women'}: fetched teams not filed under Division I (parent 50): check the D-I rule\n```")
+          for f in sorted((data / "raw" / "teams").glob("*.json")):
               t = json.loads(f.read_text()).get("team") or {}
               g = t.get("groups") or {}
               if (g.get("parent") or {}).get("id") != "50":
@@ -143,6 +146,70 @@ jobs:
           echo "=== EDITORIAL BRIEF BEGIN ==="
           cat sites/ivy/data/editorial_brief.json
           echo "=== EDITORIAL BRIEF END ==="
+
+      # ── Men's side: PREVIEW ONLY (added 2026-12-09) ─────────────────────────
+      # Men's is built on pull requests only, AFTER the women's build (which
+      # clears public/), into sites/ivy/public/men/. These steps never run on
+      # a push or a "Run workflow", so nothing men's reaches the deploy step
+      # below and the live site is unchanged. Going live: drop the `if:` on
+      # these steps (see config.py, MEN_PUBLIC). A men's fetch failure fails
+      # the preview check on purpose: it is the signal that the men's feed or
+      # team ids are wrong.
+      - name: Restore cached men's box scores
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v6
+        with:
+          path: sites/ivy/data/men/raw/summaries
+          key: ivy-men-summaries-${{ github.run_id }}
+          restore-keys: ivy-men-summaries-
+
+      - name: Fetch ESPN data (men's, preview)
+        if: github.event_name == 'pull_request'
+        run: python sites/ivy/fetch_data.py
+        env:
+          IVY_GENDER: men
+
+      - name: Build pages (men's, preview)
+        if: github.event_name == 'pull_request'
+        run: python sites/ivy/build_ivy_pages.py
+        env:
+          IVY_GENDER: men
+
+      - name: Men's preview as text
+        if: github.event_name == 'pull_request'
+        env:
+          PREVIEW_SIDE: men
+        run: |
+          python - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import html, os, re, pathlib
+          side = os.environ.get("PREVIEW_SIDE", "")
+          pub = pathlib.Path("sites/ivy/public") / side
+          data = pathlib.Path("sites/ivy/data") / side
+          for page in ("index.html", "teams/index.html"):
+              t = (pub / page).read_text()
+              t = re.sub(r"<(script|style|head)\b.*?</\1>", " ", t, flags=re.S)
+              t = re.sub(r"</(p|div|tr|h2|h3|li|dt)>", "\n", t)
+              t = html.unescape(re.sub(r"<[^>]+>", " ", t))
+              lines = [re.sub(r"[ \t]+", " ", l).strip() for l in t.splitlines()]
+              print(f"\n## /{side}/{page.removesuffix('index.html')}\n```")
+              print("\n".join(l for l in lines if l))
+              print("```")
+          import json
+          print(f"\n## {side}: fetched teams not filed under Division I (parent 50): check the D-I rule\n```")
+          for f in sorted((data / "raw" / "teams").glob("*.json")):
+              t = json.loads(f.read_text()).get("team") or {}
+              g = t.get("groups") or {}
+              if (g.get("parent") or {}).get("id") != "50":
+                  print(f.stem, t.get("displayName"), json.dumps(g)[:200])
+          print("```")
+          # One finished men's box score's line-score header, to confirm halves.
+          for f in sorted((pub / "games").glob("*/index.html")):
+              m = re.search(r'<table class="ls"><thead><tr><th></th>(.*?)</tr>', f.read_text())
+              if m:
+                  print(f"\nLine-score columns ({f.parent.name}): "
+                        + " ".join(re.findall(r"<th>(.*?)</th>", m.group(1))))
+                  break
+          EOF
 
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request'

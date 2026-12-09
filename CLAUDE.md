@@ -124,6 +124,7 @@ build output (gitignored; every data pull rewrites ~170 game pages). It was behi
 Cloudflare Access until the soft launch; indexing follows `PUBLIC` in `sites/ivy/config.py`. Editorial
 text lives in `sites/ivy/reference/` as Markdown that Claude drafts and Jason edits.
 Daily build since 2026-12-03: the cron Worker dispatches `ivy.yml` at 10:07 UTC (1 of the Free plan's 5 cron slots; restoring WNBA's four in April makes it 5 of 5). PRs touching those paths get a preview build that never deploys; it prints the home and teams pages as text in the job log and run summary. 
+**Men's (groundwork 2026-12-09, not live):** the same scripts build the men's side with `IVY_GENDER=men` (data in `sites/ivy/data/men/`, pages under `/men/`, editorial in `sites/ivy/reference/men/`); unset means women's, byte-identical to before. `ivy.yml` builds men's on PRs only, after women's, so it never deploys. Going-live steps are in `sites/ivy/config.py`. 
 
 **Two sites, two workflows, one shared `core/`.** `build.yml` deploys
 `sites/wnba/`; `wwc.yml` deploys `sites/wwc/`. Neither can block the other,

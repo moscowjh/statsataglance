@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""build_ivy_pages.py — Ivy League women's basketball, LOCAL PROTOTYPE emitter.
+"""build_ivy_pages.py — Ivy League basketball pages, one side per run.
+
+Women's by default, at the root; men's with IVY_GENDER=men, under /men/
+(config.py explains the switch, and why women's must build first). Every
+path below is written with URL_PREFIX in front, so the same code serves both.
 
 Follows the WWC pattern (`sites/wwc/build_wwc_pages.py`): purpose-built, not a
 fork, and importing only the shared layer —
@@ -41,14 +45,20 @@ from zoneinfo import ZoneInfo
 from sag import seo
 from sag.render import chrome
 
-from config import (D1_PARENT_GROUP, IVY, IVY_TEAMS, PREV_SEASON, PUBLIC,
-                    SEASON_LABEL, SHORT_NAME_OVERRIDES, TZ)
+from config import (D1_PARENT_GROUP, GENDER_SWITCH, GENDER_WORD,
+                    GENDER_WORD_LC, IVY, IVY_TEAMS, MEN, PREV_SEASON, PRONOUN,
+                    PUBLIC, REFERENCE_DIR, REG_PERIODS, SEASON_LABEL,
+                    SHORT_NAME_OVERRIDES, SHORT_TAG, TZ, URL_PREFIX)
 
 RAW = IVY.data_dir / "raw"
 #: The build output. Deployed by .github/workflows/ivy.yml straight from CI and
 #: NOT committed (gitignored): unlike the frozen WWC archive, every data pull
 #: rewrites ~170 game pages, which would churn the public repo daily.
-OUT = IVY.public_dir
+#: This side's own directory: public/ for women's, public/men/ for men's.
+#: Only this is cleared at the start of a build, so a men's build leaves the
+#: women's pages alone (the women's build, run first, clears everything).
+OUT = IVY.public_dir / URL_PREFIX.strip("/")
+P = URL_PREFIX
 ET = ZoneInfo(TZ)
 DASH = '<span class="mu">—</span>'
 
@@ -92,7 +102,7 @@ def lum(hexcol):
 
 
 class Team:
-    def __init__(self, tid, info):
+    def __init__(self, tid, info, fetched=True):
         t = (info or {}).get("team") or {}
         self.id = tid
         self.ivy = tid in IVY_TEAMS
@@ -113,12 +123,21 @@ class Team:
         # itself — with parent "52", and Le Moyne (NEC) as conference "19" with
         # parent "51". So a team whose group IS "50", or is a real conference,
         # is D-I whatever its parent says; no non-D-I team has shown either.
+        #
+        # Men's (first preview, 2026-12-09): the logo fallback fails there.
+        # Division III men's teams with no groups at all DO ship logos
+        # (Carnegie Mellon, Chicago, Rhode Island College, Keuka, Framingham
+        # State), and every D-I men's team seen carries a group. So on the
+        # men's side a fetched team with no group is non-D-I. Women's keeps
+        # the logo rule, so its pages do not move.
         parent = (grp.get("parent") or {}).get("id")
         if grp.get("id") == D1_PARENT_GROUP or grp.get("isConference"):
             self.d1 = True
         elif parent:
             self.d1 = parent == D1_PARENT_GROUP
         elif grp.get("id") == "51":
+            self.d1 = False
+        elif MEN and info and fetched:
             self.d1 = False
         else:
             self.d1 = bool(t.get("logos")) or not info
@@ -156,7 +175,7 @@ def team(teams, tid, name=None, short=None):
     if tid not in teams:
         teams[tid] = Team(tid, {"team": {"displayName": name or f"Team {tid}",
                                          "shortDisplayName": short,
-                                         "logos": [1]}})
+                                         "logos": [1]}}, fetched=False)
     return teams[tid]
 
 
@@ -491,7 +510,7 @@ def team_slug(tid):
 
 
 def team_path(tid):
-    return f"/teams/{team_slug(tid)}/"
+    return f"{P}/teams/{team_slug(tid)}/"
 
 
 def tlink(teams, tid, label=None):
@@ -511,7 +530,7 @@ def matchup_html(teams, g):
 
 
 def game_path(g):
-    return f"/games/{g.id}/"
+    return f"{P}/games/{g.id}/"
 
 
 def score_html(teams, g, link=True):
@@ -834,7 +853,21 @@ SITE_CSS = f"""\
 PAGE_CSS = (chrome.tokens_css(IVY.accent) + SITE_CSS
             + chrome.SCROLL_FADE_CSS + chrome.SITE_FOOTER_CSS)
 
-NAV = [("/", "Home"), ("/schedule/", "Schedule"), ("/teams/", "Teams")]
+NAV = [(f"{P}/", "Home"), (f"{P}/schedule/", "Schedule"), (f"{P}/teams/", "Teams")]
+HOME = f"{P}/"
+
+
+def gender_switch(path):
+    """Women's | Men's, linking to the other side's home. Off on women's
+    pages until the joint launch (config.GENDER_SWITCH)."""
+    if not GENDER_SWITCH:
+        return ""
+    # Styled inline, so the switch adds nothing to SITE_CSS (and so nothing to
+    # the women's pages) while it is off. The redesign restyles it anyway.
+    on = lambda yes: ' style="color:var(--accent);font-weight:700"' if yes else ""
+    return ('<div class="gsw" style="margin-top:6px;font-size:13px">'
+            f'<a href="/"{on(not MEN)}>Women’s</a> <span class="mu">|</span> '
+            f'<a href="/men/"{on(MEN)}>Men’s</a></div>\n')
 
 
 def table_scroll(inner):
@@ -844,7 +877,7 @@ def table_scroll(inner):
 
 def shell(path, title, body, description, as_of, extra_js=""):
     nav = "".join(
-        f'<a href="{p}"{" class=\"on\"" if (p == path or (p != "/" and path.startswith(p))) else ""}>{esc(l)}</a>'
+        f'<a href="{p}"{" class=\"on\"" if (p == path or (p != HOME and path.startswith(p))) else ""}>{esc(l)}</a>'
         for p, l in NAV)
     social = "\n".join(seo.social_tags(IVY, path, title, description))
     # No usage beacon on a local prototype: it would report site="ivy"
@@ -864,9 +897,9 @@ def shell(path, title, body, description, as_of, extra_js=""):
 <body>
 <div class="mast">
   <div class="kick">{SEASON_LABEL} season · data through {esc(as_of)}</div>
-  <h1><a href="/">Ivy League <span class="leaf">Women’s Basketball</span></a></h1>
+  <h1><a href="{HOME}">Ivy League <span class="leaf">{GENDER_WORD} Basketball</span></a></h1>
   <div class="brand">stats at a glance{"" if PUBLIC else " <span>· prototype</span>"}</div>
-</div>
+{gender_switch(path)}</div>
 <nav>{nav}</nav>
 {body}
 {chrome.SITE_FOOTER_HTML}<script>
@@ -882,7 +915,7 @@ PAGES = {}
 
 def write(path, html, lastmod=None):
     PAGES[path] = lastmod
-    p = OUT / path.strip("/") / "index.html" if path != "/" else OUT / "index.html"
+    p = IVY.public_dir / path.strip("/") / "index.html"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(html)
 
@@ -1007,13 +1040,13 @@ def page_home(teams, S, games, now, as_of):
     # text. On a day without Ivy games the latest one stays up.
     text, draft = read_ed("whats_new.md")
     if text and not overnight and (ed_date("whats_new.md", "for") == today or not todays):
-        lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + 'What’s new in Ivy WBB'
+        lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + f'What’s new in Ivy {SHORT_TAG}'
         body.append(f'<div class="draft"><div class="lab">{lab}</div>'
                     f'<div class="ed">{md(text)}</div></div>')
     elif not text and not (REF / "whats_new.md").exists():
         # No written note at all: fall back to the generated placeholder, labelled.
         body.append('<div class="draft"><div class="lab"><b>Draft placeholder</b> · '
-                    'what’s new in Ivy WBB — generated from the data, to be replaced '
+                    f'what’s new in Ivy {SHORT_TAG} — generated from the data, to be replaced '
                     'by a written note</div>'
                     f'<p>{narrative(teams, S, games, today)}</p></div>')
 
@@ -1126,9 +1159,9 @@ def page_home(teams, S, games, now, as_of):
                                '<th class="n w">Opp</th><th class="n w">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>'))
-    write("/", shell("/", "Ivy League Women’s Basketball 2026–27 — stats at a glance",
+    write(HOME, shell(HOME, f"Ivy League {GENDER_WORD} Basketball 2026–27 — stats at a glance",
                      "\n".join(body),
-                     "Scores, schedules and game programs for Ivy League women’s basketball.",
+                     f"Scores, schedules and game programs for Ivy League {GENDER_WORD_LC} basketball.",
                      as_of))
 
 
@@ -1230,8 +1263,8 @@ def page_schedule(teams, S, games, now, as_of):
             f'<div class="chips">{"".join(chips)}</div></div>'
             + '<p class="note hide" id="none">No games to show.</p>'
             + f'<div id="sched">{"".join(blocks)}</div>')
-    write("/schedule/", shell("/schedule/", "Schedule — Ivy League Women’s Basketball 2026–27",
-                              body, "Every game for all eight Ivy League women’s "
+    write(f"{P}/schedule/", shell(f"{P}/schedule/", f"Schedule — Ivy League {GENDER_WORD} Basketball 2026–27",
+                              body, f"Every game for all eight Ivy League {GENDER_WORD_LC} "
                               "basketball teams, 2026–27.", as_of, SCHED_JS))
 
 
@@ -1553,7 +1586,7 @@ def matchup_header(teams, S, g, final=False, box=None, take=""):
 def page_program(teams, S, rosters, scheds, g, as_of):
     a, h = g.away.tid, g.home.tid
     ta, th = team(teams, a), team(teams, h)
-    body = [f'<div class="crumb"><a href="/schedule/">Schedule</a> › '
+    body = [f'<div class="crumb"><a href="{P}/schedule/">Schedule</a> › '
             f'{esc(ta.short)} {connector(g)} {esc(th.short)}</div>',
             matchup_header(teams, S, g, take=take_html(g))]
     if g.state == "in":
@@ -1662,7 +1695,7 @@ def player_box_table(teams, tid, b):
 def page_box(teams, S, g, box, as_of):
     a, h = g.away.tid, g.home.tid
     ta, th = team(teams, a), team(teams, h)
-    body = [f'<div class="crumb"><a href="/schedule/">Schedule</a> › '
+    body = [f'<div class="crumb"><a href="{P}/schedule/">Schedule</a> › '
             f'{esc(ta.short)} {connector(g)} {esc(th.short)}</div>',
             matchup_header(teams, S, g, final=True)]
     if not box or a not in box or h not in box:
@@ -1671,7 +1704,8 @@ def page_box(teams, S, g, box, as_of):
     else:
         # Line score
         n = max(len(box[a]["line"]), len(box[h]["line"]))
-        hdr = "".join(f"<th>{i + 1 if i < 4 else ('OT' if n == 5 else f'OT{i - 3}')}</th>"
+        R = REG_PERIODS
+        hdr = "".join(f"<th>{i + 1 if i < R else ('OT' if n == R + 1 else f'OT{i - R + 1}')}</th>"
                       for i in range(n))
         lr = "".join(
             f'<tr><td>{esc(teams[t].short)}</td>'
@@ -1723,8 +1757,8 @@ def page_box(teams, S, g, box, as_of):
             body.append(f'<h2 class="sec">{tlink(teams, t, teams[t].full)}</h2>'
                         + player_box_table(teams, t, box[t]))
         body.append('<p class="note">MIN minutes · FG, 3PT, FT made-tried · OR offensive '
-                    '(own-miss) rebounds · TO turnovers · PF fouls (five and she’s out). '
-                    'NCAA women’s box scores carry no plus-minus. '
+                    f'(own-miss) rebounds · TO turnovers · PF fouls (five and {PRONOUN}’s out). '
+                    + ('' if MEN else 'NCAA women’s box scores carry no plus-minus. ') +
                     'A stat ESPN did not carry shows as —, never as 0.</p>')
     body.append(glossary_html())
     w = g.home if g.home.winner else g.away
@@ -1758,7 +1792,7 @@ def page_box(teams, S, g, box, as_of):
 
 import re as _re
 
-REF = IVY.site_dir / "reference"
+REF = REFERENCE_DIR
 
 
 def block_end(d):
@@ -2000,7 +2034,7 @@ def page_team(teams, S, rosters, scheds, tid, now, as_of):
             f'<div class="tcards">{cards_html}</div></div>')
     roster_html, players = full_roster(teams, S, tid, rosters)
     body = [
-        f'<div class="crumb"><a href="/teams/">Teams</a> › {esc(t.short)}</div>', head,
+        f'<div class="crumb"><a href="{P}/teams/">Teams</a> › {esc(t.short)}</div>', head,
         '<h2 class="sec">The program</h2>'
         + ed_block(f"profiles/{slug}-program.md", "History and identity",
                    "Program profile not written yet.", t.color),
@@ -2020,9 +2054,9 @@ def page_team(teams, S, rosters, scheds, tid, now, as_of):
         '<h2 class="sec">Roster<span class="aside">season averages from ESPN box scores'
         '</span></h2>' + roster_html,
     ]
-    title = f"{t.full} — {SEASON_LABEL} women’s basketball · Ivy League"
+    title = f"{t.full} — {SEASON_LABEL} {GENDER_WORD_LC} basketball · Ivy League"
     write(team_path(tid), shell(team_path(tid), title, "\n".join(body),
-                                f"{t.full} women’s basketball {SEASON_LABEL}: schedule, "
+                                f"{t.full} {GENDER_WORD_LC} basketball {SEASON_LABEL}: schedule, "
                                 "results, roster and season stats.", as_of))
 
 
@@ -2045,8 +2079,8 @@ def page_teams_index(teams, S, rosters, now, as_of):
     body = (f'<div class="tix">{"".join(cards)}</div>'
             '<p class="note">Eight schools, fourteen league games each, home and away. '
             'The top four go to the Ivy League Tournament in March.</p>')
-    write("/teams/", shell("/teams/", f"Teams — Ivy League Women’s Basketball {SEASON_LABEL}",
-                           body, "The eight Ivy League women’s basketball teams.", as_of))
+    write(f"{P}/teams/", shell(f"{P}/teams/", f"Teams — Ivy League {GENDER_WORD} Basketball {SEASON_LABEL}",
+                           body, f"The eight Ivy League {GENDER_WORD_LC} basketball teams.", as_of))
 
 
 # ══ Main ═══════════════════════════════════════════════════════════════════
@@ -2154,7 +2188,7 @@ def main():
             n_prog += 1
     # PUBLIC (config.py) is the launch switch: robots, sitemap and the
     # per-page noindex in shell() all follow it.
-    if PUBLIC:
+    if PUBLIC and not MEN:
         today_iso = now.astimezone(ET).date().isoformat()
         seo.write_sitemap(IVY, list(PAGES),
                           {p: d or today_iso for p, d in PAGES.items()})
@@ -2165,8 +2199,11 @@ def main():
         if drafts:
             print("WARNING: public build still carries unedited Claude drafts "
                   "(first line <!-- draft -->): " + ", ".join(drafts))
-    else:
+    elif not MEN:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+    # A men's build never writes robots.txt or the sitemap: both are per
+    # host, and the women's build (run first) owns them. Until the men's
+    # launch, men's pages are kept out of search by their own noindex.
     (IVY.data_dir / "editorial_brief.json").write_text(
         json.dumps(editorial_brief(teams, S, games, summaries, now), indent=1))
     print(f"{len(games)} Ivy games: {n_box} box scores, {n_prog} programs → {OUT}")
