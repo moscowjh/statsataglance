@@ -102,7 +102,7 @@ def lum(hexcol):
 
 
 class Team:
-    def __init__(self, tid, info):
+    def __init__(self, tid, info, fetched=True):
         t = (info or {}).get("team") or {}
         self.id = tid
         self.ivy = tid in IVY_TEAMS
@@ -123,12 +123,21 @@ class Team:
         # itself — with parent "52", and Le Moyne (NEC) as conference "19" with
         # parent "51". So a team whose group IS "50", or is a real conference,
         # is D-I whatever its parent says; no non-D-I team has shown either.
+        #
+        # Men's (first preview, 2026-12-09): the logo fallback fails there.
+        # Division III men's teams with no groups at all DO ship logos
+        # (Carnegie Mellon, Chicago, Rhode Island College, Keuka, Framingham
+        # State), and every D-I men's team seen carries a group. So on the
+        # men's side a fetched team with no group is non-D-I. Women's keeps
+        # the logo rule, so its pages do not move.
         parent = (grp.get("parent") or {}).get("id")
         if grp.get("id") == D1_PARENT_GROUP or grp.get("isConference"):
             self.d1 = True
         elif parent:
             self.d1 = parent == D1_PARENT_GROUP
         elif grp.get("id") == "51":
+            self.d1 = False
+        elif MEN and info and fetched:
             self.d1 = False
         else:
             self.d1 = bool(t.get("logos")) or not info
@@ -166,7 +175,7 @@ def team(teams, tid, name=None, short=None):
     if tid not in teams:
         teams[tid] = Team(tid, {"team": {"displayName": name or f"Team {tid}",
                                          "shortDisplayName": short,
-                                         "logos": [1]}})
+                                         "logos": [1]}}, fetched=False)
     return teams[tid]
 
 
