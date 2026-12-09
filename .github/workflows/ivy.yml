@@ -40,6 +40,11 @@ on:
         description: "Build and deploy even if some Ivy team data is missing"
         type: boolean
         default: false
+      target:
+        description: "Where to deploy. staging = the private staging site (ivy-staging), from whichever branch you picked above, with the men's side built too"
+        type: choice
+        options: [production, staging]
+        default: production
       failover_drill:
         description: "ESPN failover drill (primary down: should succeed on the backup, with a warning; all down: should fail and not deploy)"
         type: choice
@@ -63,12 +68,16 @@ permissions:
 # PR previews get their own group so they never queue behind (or hold up) a
 # real deploy.
 concurrency:
-  group: ivy-build-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  group: ivy-build-${{ github.event_name == 'pull_request' && github.ref || (inputs.target == 'staging' && 'staging' || 'deploy') }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # "1" only on a staging run; config.py turns indexing off and the
+    # Women's | Men's switch on for both sides. Empty everywhere else.
+    env:
+      IVY_STAGING: ${{ inputs.target == 'staging' && '1' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -156,7 +165,7 @@ jobs:
       # the preview check on purpose: it is the signal that the men's feed or
       # team ids are wrong.
       - name: Restore cached men's box scores
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || inputs.target == 'staging'
         uses: actions/cache@v6
         with:
           path: sites/ivy/data/men/raw/summaries
@@ -164,13 +173,13 @@ jobs:
           restore-keys: ivy-men-summaries-
 
       - name: Fetch ESPN data (men's, preview)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || inputs.target == 'staging'
         run: python sites/ivy/fetch_data.py
         env:
           IVY_GENDER: men
 
       - name: Build pages (men's, preview)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || inputs.target == 'staging'
         run: python sites/ivy/build_ivy_pages.py
         env:
           IVY_GENDER: men
@@ -211,9 +220,22 @@ jobs:
                   break
           EOF
 
+      # Production deploys from main only: a "Run workflow" on another branch
+      # must pick target "staging" (added 2026-12-09; before this, running
+      # the workflow from a branch would have put that branch live).
       - name: Deploy to Cloudflare
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && inputs.target != 'staging' && github.ref == 'refs/heads/main'
         run: npx wrangler deploy -c sites/ivy/wrangler.toml --message "Ivy site build $(date -u +'%Y-%m-%d %H:%M')"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Private staging site (added 2026-12-09): a separate Worker,
+      # ivy-hoops-staging, on ivy-staging.statsataglance.com behind
+      # Cloudflare Access. Run workflow → pick the branch → target "staging".
+      - name: Deploy to staging
+        if: inputs.target == 'staging'
+        run: npx wrangler deploy -c sites/ivy/wrangler.staging.toml --message "Ivy staging ${{ github.ref_name }} $(date -u +'%Y-%m-%d %H:%M')"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

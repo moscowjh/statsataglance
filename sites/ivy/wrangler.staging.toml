@@ -1,0 +1,25 @@
+# Ivy staging — the private preview of the next release (added 2026-12-09).
+#
+# A second Worker, separate from the live `ivy-hoops`, so nothing deployed
+# here can reach ivy-hoops.statsataglance.com. Deployed only by ivy.yml when
+# "Run workflow" is pressed with target "staging", from any branch, with live
+# ESPN data and both sides (women's at /, men's at /men/) built.
+#
+# Never public: every staging page is noindex with robots Disallow
+# (config.STAGING), and the hostname sits behind Cloudflare Access.
+# One-time setup, in the DASHBOARD (the CI token is scoped to Workers Scripts
+# only, DEPLOY.md), in this order so the site is never open:
+#   1. Run the workflow once with target "staging": this creates the Worker,
+#      unreachable for now (no route, workers_dev off).
+#   2. Zero Trust → Access → Applications: a self-hosted app for
+#      ivy-staging.statsataglance.com, policy Jason's email, one-time PIN
+#      (the same setup the live site had before the soft launch).
+#   3. Workers → ivy-hoops-staging → Settings → Domains → add the custom
+#      domain ivy-staging.statsataglance.com (click the zone row, then type
+#      the subdomain only).
+name = "ivy-hoops-staging"
+compatibility_date = "2025-06-01"
+workers_dev = false
+
+[assets]
+directory = "./public"
