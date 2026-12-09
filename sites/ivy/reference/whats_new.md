@@ -1,2 +1,2 @@
-<!-- for: 2026-12-08 -->
+<!-- for: 2026-12-09 -->
 A quiet stretch: with exams on, Penn doesn't play again until Dec. 18 and Harvard until Dec. 20. Penn and Princeton lead at 9-3, and Columbia (8-3) has won five straight. Mataya Gayle (Penn) was named Ivy League Player of the Week and Lea Vukic (Yale) is the Rookie of the Week. In the first NCAA NET rankings of 2026-27, Harvard leads the league at No. 47, followed by Princeton (No. 49), Columbia (No. 57) and Penn (No. 70). Wednesday is the busiest day this week, with four games scheduled.
