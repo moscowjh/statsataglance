@@ -73,12 +73,22 @@ IVY = LeagueConfig(
 MEN_PUBLIC = False
 PUBLIC = MEN_PUBLIC if MEN else True
 
+#: STAGING (added 2026-12-09). IVY_STAGING=1 is set by ivy.yml only when
+#: "Run workflow" is pressed with target "staging", which deploys to the
+#: private ivy-hoops-staging Worker (wrangler.staging.toml), never to the
+#: live site. A staging build is never indexable (robots Disallow, every page
+#: noindex) and shows the Women's | Men's switch on both sides, as the joint
+#: launch will. Unset, nothing here changes: production output is unchanged.
+STAGING = os.environ.get("IVY_STAGING", "").strip() == "1"
+if STAGING:
+    PUBLIC = False
+
 #: Where this side lives on the site: "" for women's (the root), "/men".
 URL_PREFIX = "/men" if MEN else ""
 
 #: The Women's | Men's switch in the masthead. On for the men's preview only,
 #: so the women's pages do not change until the joint launch turns it on.
-GENDER_SWITCH = MEN
+GENDER_SWITCH = MEN or STAGING
 
 #: Editorial Markdown (see build_ivy_pages.py): reference/ for women's,
 #: reference/men/ for men's.
