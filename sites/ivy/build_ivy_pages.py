@@ -45,9 +45,10 @@ from zoneinfo import ZoneInfo
 from sag import seo
 from sag.render import chrome
 
+import report_style
 from config import (D1_PARENT_GROUP, GENDER_SWITCH, GENDER_WORD,
                     GENDER_WORD_LC, IVY, IVY_TEAMS, MEN, PREV_SEASON, PRONOUN,
-                    PUBLIC, REFERENCE_DIR, REG_PERIODS, SEASON_LABEL,
+                    PUBLIC, REDESIGN, REFERENCE_DIR, REG_PERIODS, SEASON_LABEL,
                     SHORT_NAME_OVERRIDES, SHORT_TAG, TZ, URL_PREFIX)
 
 RAW = IVY.data_dir / "raw"
@@ -148,9 +149,12 @@ class Team:
     def _pick_color(c, alt):
         # A stripe has to show on #0f0f0f. Princeton is served as #000000 with
         # orange as the alternate; Brown's brown is barely visible either way.
+        # On the redesign's cream paper the test flips: a stripe must be dark
+        # enough to show on #f6f2e8, so Penn's navy and Princeton's black stay.
+        ok = (lambda L: L < .6) if REDESIGN else (lambda L: L > .035)
         for col in (c, alt):
             L = lum(col)
-            if L is not None and L > .035:
+            if L is not None and ok(L):
                 return "#" + col
         return "#777"
 
@@ -852,9 +856,25 @@ SITE_CSS = f"""\
 
 PAGE_CSS = (chrome.tokens_css(IVY.accent) + SITE_CSS
             + chrome.SCROLL_FADE_CSS + chrome.SITE_FOOTER_CSS)
+if REDESIGN:
+    # The "Ivy Hoops Report" layer goes last so it wins (report_style.py).
+    PAGE_CSS += report_style.report_css(SANS, SERIF, MONO)
+
+#: The build's date in Eastern time, for the masthead's date line. Set by main().
+TODAY = None
 
 NAV = [(f"{P}/", "Home"), (f"{P}/schedule/", "Schedule"), (f"{P}/teams/", "Teams")]
 HOME = f"{P}/"
+
+
+def other_side(path):
+    """The matching page on the other side: home, schedule, the teams index
+    and team pages exist on both; anything else (a game) goes to its home."""
+    rest = path[len(P):] if P and path.startswith(P) else path
+    keep = rest in ("/", "/schedule/", "/teams/") or (
+        rest.startswith("/teams/") and rest.count("/") == 3)
+    rest = rest if keep else "/"
+    return rest if MEN else "/men" + rest
 
 
 def gender_switch(path):
@@ -862,12 +882,29 @@ def gender_switch(path):
     pages until the joint launch (config.GENDER_SWITCH)."""
     if not GENDER_SWITCH:
         return ""
+    if REDESIGN:
+        # The pill (Jason, 2026-12-10: "exactly the way it's drawn"); the
+        # other side opens at the matching page where there is one.
+        here, there = (("Men’s", "Women’s") if MEN else ("Women’s", "Men’s"))
+        pair = [f'<a class="on" href="{HOME}" aria-current="true">{here}</a>',
+                f'<a href="{other_side(path)}">{there}</a>']
+        return f'<div class="gsw">{"".join(pair if not MEN else pair[::-1])}</div>\n'
     # Styled inline, so the switch adds nothing to SITE_CSS (and so nothing to
     # the women's pages) while it is off. The redesign restyles it anyway.
     on = lambda yes: ' style="color:var(--accent);font-weight:700"' if yes else ""
     return ('<div class="gsw" style="margin-top:6px;font-size:13px">'
             f'<a href="/"{on(not MEN)}>Women’s</a> <span class="mu">|</span> '
             f'<a href="/men/"{on(MEN)}>Men’s</a></div>\n')
+
+
+def analytics_key(path):
+    """blob2 for the usage beacon, keyed like the WWC site: home, schedule,
+    teams, team:<slug>, game:<id>; men's the same behind "men/". At most 32
+    characters (the worker's slice)."""
+    parts = [x for x in path[len(P):].split("/") if x]
+    key = ("home" if not parts else parts[0] if len(parts) == 1
+           else f"{parts[0][:-1]}:{parts[1]}")
+    return (("men/" if MEN else "") + key)[:32]
 
 
 def table_scroll(inner):
@@ -880,8 +917,28 @@ def shell(path, title, body, description, as_of, extra_js=""):
         f'<a href="{p}"{" class=\"on\"" if (p == path or (p != HOME and path.startswith(p))) else ""}>{esc(l)}</a>'
         for p, l in NAV)
     social = "\n".join(seo.social_tags(IVY, path, title, description))
-    # No usage beacon on a local prototype: it would report site="ivy"
-    # pageviews from localhost into the production usage dataset.
+    if REDESIGN:
+        # Nameplate, then "Ivy League basketball · <date>" (Jason, 2026-12-10).
+        mast = (f'<div class="mast">\n  <a class="np" href="{HOME}" aria-label="Ivy Hoops Report, '
+                f'{GENDER_WORD_LC} home">{report_style.NAMEPLATE_SVG}</a>\n'
+                f'  <div class="dl">Ivy League basketball · '
+                f'{TODAY:%A, %B} {TODAY.day}, {TODAY.year}</div>\n'
+                f'{gender_switch(path)}</div>')
+        footer = ('<div class="site-footer">\n  <span class="sag">A stats at a glance site</span>'
+                  f' · data through {esc(as_of)}<br>\n'
+                  + chrome.SITE_FOOTER_HTML.split("\n", 1)[1])
+    else:
+        mast = f"""<div class="mast">
+  <div class="kick">{SEASON_LABEL} season · data through {esc(as_of)}</div>
+  <h1><a href="{HOME}">Ivy League <span class="leaf">{GENDER_WORD} Basketball</span></a></h1>
+  <div class="brand">stats at a glance{"" if PUBLIC else " <span>· prototype</span>"}</div>
+{gender_switch(path)}</div>"""
+        footer = chrome.SITE_FOOTER_HTML
+    # Usage beacon (Jason, 2026-12-10): with the redesign, on public builds
+    # only, so staging and a side not yet live never write to the dataset.
+    # Women's and men's share site id "ivy"; men's keys carry "men/".
+    beacon = (f"{chrome.usage_js(IVY.slug, analytics_key(path))}"
+              if REDESIGN and PUBLIC else "")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -895,15 +952,11 @@ def shell(path, title, body, description, as_of, extra_js=""):
 {PAGE_CSS}</style>
 </head>
 <body>
-<div class="mast">
-  <div class="kick">{SEASON_LABEL} season · data through {esc(as_of)}</div>
-  <h1><a href="{HOME}">Ivy League <span class="leaf">{GENDER_WORD} Basketball</span></a></h1>
-  <div class="brand">stats at a glance{"" if PUBLIC else " <span>· prototype</span>"}</div>
-{gender_switch(path)}</div>
+{mast}
 <nav>{nav}</nav>
 {body}
-{chrome.SITE_FOOTER_HTML}<script>
-{chrome.SCROLL_FADE_JS}{extra_js}</script>
+{footer}<script>
+{chrome.SCROLL_FADE_JS}{extra_js}{beacon}</script>
 </body>
 </html>
 """
@@ -1153,7 +1206,7 @@ def page_home(teams, S, games, now, as_of):
             f'<td class="n w">{f1(r.get("ppg"))}</td><td class="n w">{f1(r.get("oppg"))}</td>'
             f'<td class="n w">{DASH if diff is None else f"{diff:+.1f}"}</td>'
             f'<td class="n">{S.streak(t) or DASH}</td><td class="nx">{nx}</td></tr>')
-    body.append('<h2 class="sec" id="standings">Standings<span class="aside">sorted by Ivy win %</span></h2>'
+    body.append(f'<h2 class="sec" id="standings">Standings{" " + SEASON_LABEL if REDESIGN else ""}<span class="aside">sorted by Ivy win %</span></h2>'
                 + table_scroll('<table class="eight"><thead><tr><th>Team</th>'
                                '<th class="n">Ivy</th><th class="n">W-L</th><th class="n w">PPG</th>'
                                '<th class="n w">Opp</th><th class="n w">Diff</th>'
@@ -1256,7 +1309,8 @@ def page_schedule(teams, S, games, now, as_of):
                       f'{day_label(d, long=True)}{mark}</div>'
                       + table_scroll(f'<table class="sched"><tbody>{"".join(rows)}'
                                      '</tbody></table>') + '</div>')
-    body = ('<div class="filters"><div class="chips">'
+    body = ((f'<h2 class="pghd">{SEASON_LABEL} Season</h2>' if REDESIGN else "")
+            + '<div class="filters"><div class="chips">'
             '<button class="chip" data-v="up">Upcoming</button>'
             '<button class="chip" data-v="res">Results</button>'
             '<button class="chip" data-v="all">Full season</button></div>'
@@ -1692,6 +1746,45 @@ def player_box_table(teams, tid, b):
                         f'</tr></thead><tbody>{"".join(rows)}</tbody></table>')
 
 
+def four_factors(l, o):
+    """Dean Oliver's four factors for one side (l) against the other (o).
+    Possessions use the same estimate as the tale of the tape: FGA - OREB + TO + 0.44 x FTA."""
+    try:
+        poss = l["fga"] - l["oreb"] + l["tov"] + 0.44 * l["fta"]
+        return {"efg": 100 * (l["fgm"] + 0.5 * l["tpm"]) / l["fga"],
+                "tor": 100 * l["tov"] / poss,
+                "orb": 100 * l["oreb"] / (l["oreb"] + o["dreb"]),
+                "ftr": 100 * l["fta"] / l["fga"], "poss": poss}
+    except (TypeError, ZeroDivisionError):
+        return None
+
+
+def four_factors_html(ta, th, la, lh):
+    """The four factors (Jason, 2026-12-10), the better side's figure in
+    green: higher is better except turnovers."""
+    fa, fh = four_factors(la, lh), four_factors(lh, la)
+    if not fa or not fh:
+        return ""
+    rows = []
+    for k, lab, low in (("efg", "Effective FG %", False), ("tor", "Turnover rate", True),
+                        ("orb", "Off. rebound %", False), ("ftr", "Free-throw rate", False)):
+        x, y = fa[k], fh[k]
+        bx, by = (x < y, y < x) if low else (x > y, y > x)
+        fmt = lambda v, b: f"<b>{v:.1f}</b>" if b else f"{v:.1f}"
+        rows.append(f"<tr><td>{lab}</td><td>{fmt(x, bx)}</td><td>{fmt(y, by)}</td></tr>")
+    rows.append(f'<tr><td class="mu">Possessions (est.)</td><td class="mu">{fa["poss"]:.0f}</td>'
+                f'<td class="mu">{fh["poss"]:.0f}</td></tr>')
+    return ('<h2 class="sec">Four factors<span class="aside">what usually decides a game</span></h2>'
+            + table_scroll(f'<table class="ls"><thead><tr><th></th><th>{esc(ta.abbr)}</th>'
+                           f'<th>{esc(th.abbr)}</th></tr></thead><tbody>{"".join(rows)}'
+                           '</tbody></table>')
+            + '<p class="note">Effective FG % counts a three as one and a half makes. '
+              'Turnover rate is turnovers per 100 possessions (lower is better). '
+              'Off. rebound % is the share of its own misses a team got back. '
+              'Free-throw rate is free-throw attempts per 100 shots from the field. '
+              'The better figure is in green.</p>')
+
+
 def page_box(teams, S, g, box, as_of):
     a, h = g.away.tid, g.home.tid
     ta, th = team(teams, a), team(teams, h)
@@ -1753,6 +1846,8 @@ def page_box(teams, S, g, box, as_of):
             f'<th>{esc(th.abbr)}</th></tr></thead><tbody>'
             + "".join(f"<tr><td>{l}</td><td>{x}</td><td>{y}</td></tr>" for l, x, y in trs)
             + "</tbody></table>"))
+        if REDESIGN:
+            body.append(four_factors_html(ta, th, la, lh))
         for t in (a, h):
             body.append(f'<h2 class="sec">{tlink(teams, t, teams[t].full)}</h2>'
                         + player_box_table(teams, t, box[t]))
@@ -2167,6 +2262,8 @@ def main():
     now = (datetime.fromisoformat(fetched.replace("Z", "+00:00")) if fetched
            else datetime.now(timezone.utc))
     as_of = now.astimezone(ET).strftime("%b %-d, %Y")
+    global TODAY
+    TODAY = now.astimezone(ET).date()
     S = Season(teams, scheds, summaries)
     games = ivy_games(scheds)
     if OUT.exists():

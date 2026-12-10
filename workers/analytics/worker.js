@@ -69,12 +69,15 @@ const ALLOWED_ORIGINS = [
   "https://wnba.statsataglance.com",
   "https://wwc.statsataglance.com",
   "https://ncaaw.statsataglance.com",
+  // Ivy (added 2026-12-10): women's at the root, men's under /men/, one site
+  // id; men's page keys carry a "men/" prefix. The staging host never sends.
+  "https://ivy-hoops.statsataglance.com",
 ];
 
 // Sites permitted in blob10. An unrecognised value is coerced to "unknown"
 // rather than stored, so a typo can't silently fork the dataset into two
 // series that look like real traffic.
-const KNOWN_SITES = ["wnba", "wwc", "ncaaw"];
+const KNOWN_SITES = ["wnba", "wwc", "ncaaw", "ivy"];
 
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";

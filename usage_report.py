@@ -80,7 +80,9 @@ RETRY_SLEEP = 2
 #   blob4 = returning ('1' | '0')          double1 = 1
 #   blob8 = referring hostname ('direct' | 'self' | host | ''), added 2026-08-11
 #   blob5-7, blob9 reserved (P3 recency, P4 country/device/session)
-#   blob10 = site ('wnba' | 'wwc' | 'ncaaw'), added 2026-08-05
+#   blob10 = site ('wnba' | 'wwc' | 'ncaaw' | 'ivy'), added 2026-08-05;
+#            'ivy' from the redesign launch (keys: home, schedule, teams,
+#            team:<slug>, game:<id>; men's the same with a 'men/' prefix)
 COUNT = "SUM(_sample_interval)"
 
 DEFAULT_SITE = "wnba"

@@ -83,6 +83,12 @@ STAGING = os.environ.get("IVY_STAGING", "").strip() == "1"
 if STAGING:
     PUBLIC = False
 
+#: REDESIGN (added 2026-12-10): the "Ivy Hoops Report" look (report_style.py:
+#: cream paper, green Baskerville nameplate, pill Women's | Men's switch,
+#: four factors in the box score). On for staging builds only, so the live
+#: pages do not change until the joint launch sets this to True.
+REDESIGN = STAGING
+
 #: Where this side lives on the site: "" for women's (the root), "/men".
 URL_PREFIX = "/men" if MEN else ""
 
