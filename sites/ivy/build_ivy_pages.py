@@ -897,6 +897,16 @@ def gender_switch(path):
             f'<a href="/men/"{on(MEN)}>Men’s</a></div>\n')
 
 
+def analytics_key(path):
+    """blob2 for the usage beacon, keyed like the WWC site: home, schedule,
+    teams, team:<slug>, game:<id>; men's the same behind "men/". At most 32
+    characters (the worker's slice)."""
+    parts = [x for x in path[len(P):].split("/") if x]
+    key = ("home" if not parts else parts[0] if len(parts) == 1
+           else f"{parts[0][:-1]}:{parts[1]}")
+    return (("men/" if MEN else "") + key)[:32]
+
+
 def table_scroll(inner):
     return (f'<div class="table-scroll"><div class="table-wrap">{inner}'
             '</div></div>')
@@ -924,8 +934,11 @@ def shell(path, title, body, description, as_of, extra_js=""):
   <div class="brand">stats at a glance{"" if PUBLIC else " <span>· prototype</span>"}</div>
 {gender_switch(path)}</div>"""
         footer = chrome.SITE_FOOTER_HTML
-    # No usage beacon on a local prototype: it would report site="ivy"
-    # pageviews from localhost into the production usage dataset.
+    # Usage beacon (Jason, 2026-12-10): with the redesign, on public builds
+    # only, so staging and a side not yet live never write to the dataset.
+    # Women's and men's share site id "ivy"; men's keys carry "men/".
+    beacon = (f"{chrome.usage_js(IVY.slug, analytics_key(path))}"
+              if REDESIGN and PUBLIC else "")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -943,7 +956,7 @@ def shell(path, title, body, description, as_of, extra_js=""):
 <nav>{nav}</nav>
 {body}
 {footer}<script>
-{chrome.SCROLL_FADE_JS}{extra_js}</script>
+{chrome.SCROLL_FADE_JS}{extra_js}{beacon}</script>
 </body>
 </html>
 """
