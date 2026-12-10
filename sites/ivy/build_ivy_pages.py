@@ -770,6 +770,13 @@ SITE_CSS = f"""\
   table.ls td.t{{font-weight:700}}
   table.bx td,table.bx th{{padding:5px 6px;font-size:11.5px;white-space:nowrap}}
   table.bx td:first-child{{white-space:normal;min-width:140px}}
+  /* The name column stays put while the stats slide under it, as on the
+     WNBA, WWC and Varese sites (Jason, 2026-12-10). */
+  table.bx td:first-child,table.bx th:first-child{{position:sticky;left:0;z-index:1;
+    background:var(--bg);box-shadow:inset -1px 0 0 var(--border)}}
+  table.bx th:first-child{{z-index:2}}
+  table.bx tr.sec td{{position:static;box-shadow:none}}
+  table.bx tr.sec td span{{position:sticky;left:6px}}
   table.bx td:not(:first-child),table.bx th:not(:first-child){{text-align:right}}
   table.bx td:not(:first-child){{font-family:{MONO}}}
   table.bx tr.sec td{{color:var(--accent);font-size:9.5px;letter-spacing:1px;
@@ -1723,7 +1730,7 @@ def player_box_table(teams, tid, b):
                        ("Bench", [p for p in ps if not p["starter"]])):
         if not grp:
             continue
-        rows.append(f'<tr class="sec"><td colspan="{len(cols) + 1}">{label}</td></tr>')
+        rows.append(f'<tr class="sec"><td colspan="{len(cols) + 1}"><span>{label}</span></td></tr>')
         for p in grp:
             nm = (f'<span class="jn">{esc(p["jersey"] or "")}</span>{esc(p["name"])}'
                   f'<span class="pos">{esc(p["pos"] or "")}</span>')
