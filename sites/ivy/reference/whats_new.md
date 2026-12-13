@@ -1,2 +1,2 @@
-<!-- for: 2026-12-12 -->
-A quiet stretch: with exams on, Penn doesn't play again until Dec. 18 and Harvard until Dec. 20. Princeton (10-3) has won three straight and Columbia (9-3) six. Mataya Gayle (Penn) was named Ivy League Player of the Week and Lea Vukic (Yale) is the Rookie of the Week. In the first NCAA NET rankings of 2026-27, Harvard leads the league at No. 47, followed by Princeton (No. 49), Columbia (No. 57) and Penn (No. 70). On Sunday, Columbia hosts Seton Hall and Princeton hosts Portland.
+<!-- for: 2026-12-13 -->
+The Ivies have split into two tiers. By Torvik's ratings, Columbia, Princeton, Harvard and Penn sit within 14 spots of each other, 57th to 71st in the country, while the other four all rank outside the top 200. Today Columbia goes for seven straight against Seton Hall, and Princeton for four straight against Portland.
