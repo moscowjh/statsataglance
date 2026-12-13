@@ -762,6 +762,15 @@ SITE_CSS = f"""\
     white-space:normal}}
   table.ros td.c{{color:var(--muted);white-space:nowrap}}
   table.ros tr.star .pn{{color:var(--accent)}}
+  /* Number and name stay put while the stats scroll; tap a stat head to
+     sort, tap it again (or #) for jersey order (Jason, 2026-12-12). */
+  table.ros td:first-child,table.ros th:first-child{{position:sticky;left:0;z-index:1;
+    background:var(--bg);width:30px;min-width:30px;max-width:30px}}
+  table.ros td:nth-child(2),table.ros th:nth-child(2){{position:sticky;left:30px;z-index:1;
+    background:var(--bg);box-shadow:inset -1px 0 0 var(--border)}}
+  table.ros th[data-s]{{cursor:pointer;-webkit-user-select:none;user-select:none}}
+  table.ros th.on{{color:var(--accent);font-weight:700}}
+  table.ros th.on::after{{content:" ▾"}}
   .h2h td{{font-size:12px}}
   /* ── box score ──────────────────────────────────────────────────────── */
   table.ls{{max-width:620px}}
@@ -914,6 +923,28 @@ def analytics_key(path):
     return (("men/" if MEN else "") + key)[:32]
 
 
+ROSTER_SORT_JS = """
+/* -- Roster sort: tap a stat head for highest first; tap it again, or #,
+      for jersey order. A dash sorts last. -- */
+document.querySelectorAll('table.ros').forEach(function(t){
+  var tb=t.tBodies[0], rows=[].slice.call(tb.rows), hs=t.tHead.rows[0].cells;
+  rows.forEach(function(r,i){r.dataset.i=i;});
+  [].forEach.call(hs,function(th,c){
+    if(!th.hasAttribute('data-s')) return;
+    th.addEventListener('click',function(){
+      var key=(c===0||th.classList.contains('on'))?null:c;
+      [].forEach.call(hs,function(h){h.classList.remove('on');});
+      if(key!==null) th.classList.add('on');
+      var v=function(r){var x=parseFloat(r.cells[key].textContent);return isNaN(x)?-1:x;};
+      rows.slice().sort(function(a,b){
+        return key===null?a.dataset.i-b.dataset.i:(v(b)-v(a)||a.dataset.i-b.dataset.i);
+      }).forEach(function(r){tb.appendChild(r);});
+    });
+  });
+});
+"""
+
+
 def table_scroll(inner):
     return (f'<div class="table-scroll"><div class="table-wrap">{inner}'
             '</div></div>')
@@ -931,7 +962,7 @@ def shell(path, title, body, description, as_of, extra_js=""):
                 f'  <div class="dl">Ivy League basketball · '
                 f'{TODAY:%A, %B} {TODAY.day}, {TODAY.year}</div>\n'
                 f'{gender_switch(path)}</div>')
-        footer = ('<div class="site-footer">\n  <span class="sag">A stats at a glance site</span>'
+        footer = ('<div class="site-footer">\n  <span class="sag">a statsataglance site</span>'
                   f' · data through {esc(as_of)}<br>\n'
                   + chrome.SITE_FOOTER_HTML.split("\n", 1)[1])
     else:
@@ -962,8 +993,8 @@ def shell(path, title, body, description, as_of, extra_js=""):
 {mast}
 <nav>{nav}</nav>
 {body}
-{footer}<script>
-{chrome.SCROLL_FADE_JS}{extra_js}{beacon}</script>
+{glossary_html()}{footer}<script>
+{chrome.SCROLL_FADE_JS}{extra_js}{ROSTER_SORT_JS if 'class="ros"' in body else ""}{beacon}</script>
 </body>
 </html>
 """
@@ -1439,74 +1470,71 @@ def roster_table(teams, S, tid, rosters):
             f'<span class="ht">{esc(p["home"] or "")}</span></td>'
             f'<td class="c">{esc(p["pos"] or "—")}</td><td class="c">{esc(p["cls"] or "—")}</td>'
             f'<td class="c">{esc((p["ht"] or "—").replace(" ", ""))}</td>'
-            f'<td class="n">{r.get("gp") or DASH}</td><td class="n">{f1(r.get("ppg"))}</td>'
+            f'<td class="n">{r.get("gp") or DASH}</td><td class="n">{fint(r.get("mpg"))}</td>'
+            f'<td class="n">{f1(r.get("ppg"))}</td>'
             f'<td class="n">{f1(r.get("rpg"))}</td><td class="n">{f1(r.get("apg"))}</td></tr>')
     note = ""
     if not has_roster:
         note = ('<p class="note">ESPN has no roster for this team; players listed are '
                 'those who have appeared in a box score.</p>')
-    return (table_scroll('<table class="ros"><thead><tr><th class="n">#</th><th>Player</th>'
-                         '<th>Pos</th><th>Yr</th><th>Ht</th><th class="n">GP</th>'
-                         '<th class="n">PPG</th><th class="n">RPG</th><th class="n">APG</th>'
+    return (table_scroll('<table class="ros"><thead><tr><th class="n" data-s>#</th><th>Player</th>'
+                         '<th>Pos</th><th>Yr</th><th>Ht</th><th class="n" data-s>GP</th>'
+                         '<th class="n" data-s>MPG</th><th class="n" data-s>PPG</th>'
+                         '<th class="n" data-s>RPG</th><th class="n" data-s>APG</th>'
                          f'</tr></thead><tbody>{"".join(rows)}</tbody></table>') + note), players
 
 
-# Labels in plain words (2026-12-03): the audience is Ivy fans who don't
-# follow the sport closely. Every row is per game unless it says otherwise;
-# the jargon behind each one is spelled out in GLOSSARY below.
+# Standard basketball terms (Jason, 2026-12-12: the stats sections assume a
+# reader who knows them; this replaced the 2026-12-03 plain-words labels).
+# Every row is per game unless it says otherwise; GLOSSARY defines each.
 TAPE = [
     ("Points scored", "ppg", f1, True),
     ("Points allowed", "oppg", f1, False),
-    ("Average margin", "diff", lambda v: DASH if v is None else f"{v:+.1f}", True),
-    ("Points per 100 trips", "ortg", f1, True),
-    ("Allowed per 100 trips", "drtg", f1, False),
-    ("Trips per game (pace)", "pace", f1, None),
+    ("Scoring margin", "diff", lambda v: DASH if v is None else f"{v:+.1f}", True),
+    ("Off. rating", "ortg", f1, True),
+    ("Def. rating", "drtg", f1, False),
+    ("Pace", "pace", f1, None),
     ("Field goal %", "fg", fpct, True),
     ("Effective FG %", "efg", fpct, True),
     ("3-point %", "tp", fpct, True),
-    ("3-pointers tried", "tpapg", f1, None),
+    ("3PA per game", "tpapg", f1, None),
     ("Free throw %", "ft", fpct, True),
     ("Rebounds", "rpg", f1, True),
-    ("Own misses grabbed", "orb", fpct, True),
+    ("Off. reb. %", "orb", fpct, True),
     ("Assists", "apg", f1, True),
     ("Turnovers", "tov", f1, False),
-    ("Turnovers forced", "forced", f1, True),
+    ("Opp. turnovers", "forced", f1, True),
     ("Steals", "spg", f1, True),
     ("Blocks", "bpg", f1, True),
 ]
 
-# The plain-words key at the foot of every program and box score. Written for
-# a fan in the stands, not an analyst: what the number is, and which way is
-# good. Keep it short; it is closed by default.
+# The key: a closed drop-down just above the footer of every page (Jason,
+# 2026-12-12; it sat at the foot of programs and box scores before). Short,
+# standard definitions; the stats sections assume a reader who knows them.
 GLOSSARY = [
+    ("GP · MPG", "Games played; minutes per game."),
     ("PPG · RPG · APG", "Points, rebounds and assists per game."),
-    ("GP · MPG", "Games played; minutes played per game (a game is 40 minutes)."),
-    ("Yr", "Year in school: Fr, So, Jr, Sr. Gr is a graduate student — a "
-           "fifth-year player, often a transfer."),
-    ("Pos", "Position: G guard (handles the ball, shoots from outside), "
-            "F forward, C center (plays closest to the basket)."),
-    ("FG %", "Field goals: the share of shots (not free throws) that go in."),
-    ("3-point %", "The share of shots from behind the arc that go in. Each is worth three."),
-    ("Effective FG %", "Field goal % with each made three counted as one and a "
-                       "half baskets, since it is worth half as much again."),
-    ("FT %", "Free throws: unguarded one-point shots after a foul."),
-    ("Rebound", "Grabbing a missed shot. “Own misses grabbed” is the share of "
-                "a team’s own misses it rebounds, for a second try."),
-    ("Assist", "The pass that sets up a made basket."),
-    ("Turnover", "Losing the ball without a shot: a steal, a bad pass, "
-                 "stepping out of bounds."),
-    ("Trip", "One possession: a team’s turn with the ball, ending in a score, "
-             "a miss the other team rebounds, or a turnover. Counting points "
-             "per 100 trips evens out fast and slow teams; higher is better on "
-             "offense, lower on defense."),
-    ("Pace", "Trips per 40 minutes. Higher means a faster game."),
+    ("Yr", "Year in school: Fr, So, Jr, Sr; Gr is a graduate student."),
+    ("Pos", "Position: G guard, F forward, C center."),
+    ("FG % · 3-point % · FT %", "Share of field goals, threes and free throws made."),
+    ("eFG %", "Effective field goal %: a made three counts as one and a half makes."),
+    ("Possessions", "Estimated as FGA − OREB + TO + 0.44 × FTA, from each team’s own box score."),
+    ("Off. rating · Def. rating", "Points scored and allowed per 100 possessions."),
+    ("Pace", "Possessions per game, averaging a team’s and its opponents’."),
+    ("Four factors", "eFG %, turnover rate, off. reb. % and free-throw rate (Dean Oliver)."),
+    ("Turnover rate", "Turnovers per 100 possessions; lower is better."),
+    ("Off. reb. %", "Share of its own missed shots a team rebounds."),
+    ("Free-throw rate", "Free-throw attempts per 100 field-goal attempts."),
+    ("Ivy rank", "Rank among the eight Ivy teams."),
 ]
 
 
 def glossary_html():
     rows = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in GLOSSARY)
     return (f'<details class="key"><summary>What the numbers mean</summary>'
-            f'<dl>{rows}</dl></details>')
+            f'<dl>{rows}</dl><p class="note">Season figures are worked out from '
+            'ESPN box scores and may differ slightly from official statistics. A stat '
+            'ESPN did not carry shows as —, never as 0.</p></details>\n')
 
 
 def tape_html(teams, S, a, b):
@@ -1523,26 +1551,18 @@ def tape_html(teams, S, a, b):
         if higher is not None and va is not None and vb is not None and va != vb:
             best_a = (va > vb) == higher
             best_b = not best_a
-        # Bars are each side's share of the pair; margin can be negative, so it
-        # gets no bar rather than a misleading one.
-        if k != "diff" and va is not None and vb is not None and (va + vb) > 0:
-            wa, wb = 100 * va / (va + vb), 100 * vb / (va + vb)
-            bar_a = f'<span class="bar"><i style="width:{wa:.0f}%"></i></span>'
-            bar_b = f'<span class="bar"><i style="width:{wb:.0f}%"></i></span>'
-        else:
-            bar_a = bar_b = ""
+        # No bars (Jason, 2026-12-12): a share of the pair says little before
+        # the two teams meet; green on the better figure is enough.
         rows.append(
-            f'<div class="r"><div class="v a{" best" if best_a else ""}">{bar_a}{fmt(va)}</div>'
+            f'<div class="r"><div class="v a{" best" if best_a else ""}">{fmt(va)}</div>'
             f'<div class="lab">{lab}</div>'
-            f'<div class="v b{" best" if best_b else ""}">{fmt(vb)}{bar_b}</div></div>')
+            f'<div class="v b{" best" if best_b else ""}">{fmt(vb)}</div></div>')
     na, nb = ra.get("n", 0), rb.get("n", 0)
     caveats = [f"Per game, through {na} and {nb} box scores respectively."]
     for t in (ta, tb):
         if not t.d1:
             caveats.append(f"{esc(t.short)} is not a Division I program; ESPN carries only "
                            "its games against D-I opponents, so its figures come from those.")
-    caveats.append("A trip is one possession (FGA − OREB + TO + 0.44 × FTA). "
-                   "Accent marks the better side; bars show each side’s share.")
     return (f'<div class="tape">{"".join(rows)}</div>'
             f'<p class="note" style="text-align:center">{" ".join(caveats)}</p>')
 
@@ -1678,13 +1698,11 @@ def page_program(teams, S, rosters, scheds, g, as_of):
                 f'</span></h2><div class="two">{"".join(forms)}</div>')
     body.append('<h2 class="sec">Head to head</h2>' + h2h_html(teams, scheds, g))
     # Rosters
-    body.append('<h2 class="sec">Rosters<span class="aside">season averages · ESPN '
-                'box scores</span></h2><div class="two">'
+    body.append('<h2 class="sec">Rosters<span class="aside">season averages</span></h2><div class="two">'
                 + "".join(f'<div class="panel"><h3><i class="sw" style="background:'
                           f'{teams[t].color};height:15px"></i>{tlink(teams, t, teams[t].full)}'
                           f'<span class="mu">{esc(coach(rosters, t))}</span></h3>{rost[t][0]}</div>'
                           for t in (a, h)) + '</div>')
-    body.append(glossary_html())
     title = f"{ta.short} {connector(g)} {th.short}, {g.et.strftime('%b %-d')} — game program"
     write(game_path(g), shell(game_path(g), title, "\n".join(body),
                               f"Game program: {ta.full} {connector(g)} {th.full}, "
@@ -1781,15 +1799,11 @@ def four_factors_html(ta, th, la, lh):
         rows.append(f"<tr><td>{lab}</td><td>{fmt(x, bx)}</td><td>{fmt(y, by)}</td></tr>")
     rows.append(f'<tr><td class="mu">Possessions (est.)</td><td class="mu">{fa["poss"]:.0f}</td>'
                 f'<td class="mu">{fh["poss"]:.0f}</td></tr>')
-    return ('<h2 class="sec">Four factors<span class="aside">what usually decides a game</span></h2>'
+    return ('<h2 class="sec">Four factors</h2>'
             + table_scroll(f'<table class="ls"><thead><tr><th></th><th>{esc(ta.abbr)}</th>'
                            f'<th>{esc(th.abbr)}</th></tr></thead><tbody>{"".join(rows)}'
                            '</tbody></table>')
-            + '<p class="note">Effective FG % counts a three as one and a half makes. '
-              'Turnover rate is turnovers per 100 possessions (lower is better). '
-              'Off. rebound % is the share of its own misses a team got back. '
-              'Free-throw rate is free-throw attempts per 100 shots from the field. '
-              'The better figure is in green.</p>')
+            )
 
 
 def page_box(teams, S, g, box, as_of):
@@ -1848,21 +1862,21 @@ def page_box(teams, S, g, box, as_of):
                ("Steals / blocks", f'{fint(la["stl"])} / {fint(la["blk"])}',
                 f'{fint(lh["stl"])} / {fint(lh["blk"])}'),
                ("Largest lead", fint(la["lead"]), fint(lh["lead"]))]
+        if REDESIGN:
+            # Four factors first, then the counting stats (Jason, 2026-12-12).
+            body.append(four_factors_html(ta, th, la, lh))
         body.append('<h2 class="sec">Team stats</h2>' + table_scroll(
             f'<table class="ls"><thead><tr><th></th><th>{esc(ta.abbr)}</th>'
             f'<th>{esc(th.abbr)}</th></tr></thead><tbody>'
             + "".join(f"<tr><td>{l}</td><td>{x}</td><td>{y}</td></tr>" for l, x, y in trs)
             + "</tbody></table>"))
-        if REDESIGN:
-            body.append(four_factors_html(ta, th, la, lh))
         for t in (a, h):
             body.append(f'<h2 class="sec">{tlink(teams, t, teams[t].full)}</h2>'
                         + player_box_table(teams, t, box[t]))
         body.append('<p class="note">MIN minutes · FG, 3PT, FT made-tried · OR offensive '
-                    f'(own-miss) rebounds · TO turnovers · PF fouls (five and {PRONOUN}’s out). '
+                    f'rebounds · TO turnovers · PF fouls (five and {PRONOUN}’s out). '
                     + ('' if MEN else 'NCAA women’s box scores carry no plus-minus. ') +
                     'A stat ESPN did not carry shows as —, never as 0.</p>')
-    body.append(glossary_html())
     w = g.home if g.home.winner else g.away
     l = g.other(w.tid)
     sc = lambda s: "" if s.score is None else f" {int(s.score)}"
@@ -2091,10 +2105,10 @@ def full_roster(teams, S, tid, rosters):
             f'<td class="n">{f1(r.get("apg"))}</td><td class="n">{fint(r.get("fg"))}</td>'
             f'<td class="n">{fint(r.get("tp"))}</td><td class="n">{fint(r.get("ft"))}</td></tr>')
     return table_scroll(
-        '<table class="ros"><thead><tr><th class="n">#</th><th>Player</th><th>Pos</th>'
-        '<th>Yr</th><th>Ht</th><th class="n">GP</th><th class="n">MIN</th>'
-        '<th class="n">PPG</th><th class="n">RPG</th><th class="n">APG</th>'
-        '<th class="n">FG%</th><th class="n">3P%</th><th class="n">FT%</th></tr></thead>'
+        '<table class="ros"><thead><tr><th class="n" data-s>#</th><th>Player</th><th>Pos</th>'
+        '<th>Yr</th><th>Ht</th><th class="n" data-s>GP</th><th class="n" data-s>MPG</th>'
+        '<th class="n" data-s>PPG</th><th class="n" data-s>RPG</th><th class="n" data-s>APG</th>'
+        '<th class="n" data-s>FG%</th><th class="n" data-s>3P%</th><th class="n" data-s>FT%</th></tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table>'), players
 
 
@@ -2153,8 +2167,7 @@ def page_team(teams, S, rosters, scheds, tid, now, as_of):
           'points, defensive rating and turnovers).</p>',
         '<h2 class="sec">Schedule and results<span class="aside">all times ET · '
         'green edge = Ivy game</span></h2>' + team_schedule(teams, S, tid),
-        '<h2 class="sec">Roster<span class="aside">season averages from ESPN box scores'
-        '</span></h2>' + roster_html,
+        '<h2 class="sec">Roster<span class="aside">season averages</span></h2>' + roster_html,
     ]
     title = f"{t.full} — {SEASON_LABEL} {GENDER_WORD_LC} basketball · Ivy League"
     write(team_path(tid), shell(team_path(tid), title, "\n".join(body),
