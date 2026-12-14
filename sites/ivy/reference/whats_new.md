@@ -1,2 +1,2 @@
-<!-- for: 2026-12-13 -->
-The Ivies have split into two tiers. By Torvik's ratings, Columbia, Princeton, Harvard and Penn sit within 14 spots of each other, 57th to 71st in the country, while the other four all rank outside the top 200. Today Columbia goes for seven straight against Seton Hall, and Princeton for four straight against Portland.
+<!-- for: 2026-12-14 -->
+Columbia is now the top mid-major in Bart Torvik's ratings and 50th in the country, after a seventh straight win, 73-55 over Seton Hall. That's the Seton Hall team that beat Princeton 62-59 on Dec. 2. Princeton hasn't lost since, but needed overtime to get past Portland Sunday. Next up Wednesday: Dartmouth at St. John's and Columbia at Fairfield.
