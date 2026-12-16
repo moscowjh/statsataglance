@@ -1,2 +1,2 @@
-<!-- for: 2026-12-14 -->
-Columbia is now the top mid-major in Bart Torvik's ratings and 50th in the country, after a seventh straight win, 73-55 over Seton Hall. That's the Seton Hall team that beat Princeton 62-59 on Dec. 2. Princeton hasn't lost since, but needed overtime to get past Portland Sunday. Next up Wednesday: Dartmouth at St. John's and Columbia at Fairfield.
+<!-- for: 2026-12-16 -->
+Tonight Columbia, the top mid-major in Bart Torvik's ratings, plays at Fairfield, the No. 4 mid-major. It's the Lions' last game before a nearly two-week holiday break, and a real test of a seven-game win streak. Earlier, Dartmouth visits St. John's, a Big East team ranked 39th in the country. League play opens Jan. 2.
