@@ -1,2 +1,1 @@
-<!-- draft -->
 Penn (9-3) has been off since losing the Big 5 final to Temple on Dec. 6. The Quakers make 54% of their twos, 32nd in the country, but almost never get to the free-throw line, 359th. Mataya Gayle leads at 14.4 points, center Tina Njike adds 12.7, and freshman Rachel Thatcher plays the most minutes and leads in assists. Next: William & Mary at the Palestra on Friday at 11 AM, then Binghamton on Saturday.

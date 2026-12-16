@@ -1,2 +1,1 @@
-<!-- draft -->
 Brown (6-7) lost at New Hampshire 70-62 last Wednesday and is off until Bryant on Dec. 21. The Bears protect the paint: opponents make under 40% of their twos, 27th best in the country. But they rarely force turnovers, and opponents make 35% of their threes, among the highest rates in Division I. Gia Powell leads the scoring at 10 a game, Aima Ofunrein is one of the Ivy's most efficient shooters, and Olivia Young plays a team-high 30 minutes.

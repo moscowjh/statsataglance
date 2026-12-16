@@ -1,2 +1,1 @@
-<!-- draft -->
 Yale (9-4) has bounced back from losses at Gonzaga and Akron with two wins: Saint Peter's by 16, then 79-51 at Northeastern, where freshman Lea Vukic had 31 points and 10 rebounds. Vukic averages 14.9 points and 6.5 rebounds, and Ciniya Moore adds 13. The defense keeps opponents off the three-point line (40th in the country), but Yale makes only 27% of its own threes. Saturday: Western Kentucky.

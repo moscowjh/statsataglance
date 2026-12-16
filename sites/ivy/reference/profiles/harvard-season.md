@@ -1,2 +1,1 @@
-<!-- draft -->
 Harvard (8-5) hasn't played since winning at Marshall on Dec. 6. The Crimson have beaten Boston College, Syracuse and Pitt, and they grab 40% of their own misses, 30th in the country. Karlee White (17.4 points) and Abigail Wright (16.5) do the scoring, and sophomore Olivia Jones adds 8.1 rebounds. Next: UC Davis on Sunday, at No. 3 Texas on Dec. 28, then the Ivy opener against Dartmouth on Jan. 2.

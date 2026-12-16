@@ -1,2 +1,1 @@
-<!-- draft -->
 Dartmouth (7-4) split last week, losing 52-51 at UMass Lowell and winning 74-54 at Merrimack, where Catherine MacDonald scored 25. The defense is good, 65th nationally in opponents' shooting, but the offense ranks around 260th. The Big Green take lots of threes, 30th most in the country, and make under 30%. MacDonald (12.5 points, 7.8 rebounds) and point guard Zeynep Ozel (5.1 assists) carry them. This week: at St. John's Wednesday, at Rhode Island Friday.

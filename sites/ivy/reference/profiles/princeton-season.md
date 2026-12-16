@@ -1,2 +1,1 @@
-<!-- draft -->
 Princeton (11-3) has won four straight since its 62-59 loss at Seton Hall, capped by a 79-68 overtime win over Portland in which Fadima Tall scored 37 and Ashley Chea 24. Tall averages 19.1 points and 9.5 rebounds. The Tigers play the second-slowest pace in Division I and rarely foul: opponents' free-throw rate is 16th lowest. Their next game isn't until Oregon State on Jan. 1, the longest break of any Ivy team.
