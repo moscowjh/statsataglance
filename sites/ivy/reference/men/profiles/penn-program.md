@@ -1,0 +1,1 @@
+Fran McCaffery played at Penn, then coached Iowa for 15 seasons before coming home in 2025. In his first year the Quakers went 18-12 and 9-5, then won Ivy Madness as the No. 3 seed, beating Harvard and top seed Yale in overtime, with TJ Power scoring 44 in the final. They lost to Illinois in the NCAA first round. Home is the Palestra, which hosts Ivy Madness again in March.

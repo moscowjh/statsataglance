@@ -1,0 +1,1 @@
+James Jones, in his 28th season, runs the league's steadiest program: Yale has finished in the Ivy's top four 25 straight seasons and beat Auburn in the 2024 NCAA tournament. Last season it went 24-7 and won the regular-season title behind Ivy Player of the Year Nick Townsend, then lost the Ivy Madness final to Penn in overtime. Home is John J. Lee Amphitheater.

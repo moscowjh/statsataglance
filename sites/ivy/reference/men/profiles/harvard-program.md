@@ -1,0 +1,1 @@
+Tommy Amaker, a former Duke point guard, is in his 20th season and made Harvard the Ivy's standard-setter in the 2010s, but the Crimson hasn't reached the NCAA tournament since 2015 and has never won Ivy Madness. Last season it went 17-12 and 10-4, the No. 2 seed, and lost a 62-60 overtime semifinal to Penn. Home is Lavietes Pavilion.

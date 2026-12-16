@@ -1,0 +1,1 @@
+Eric Reveno, a two-time Stanford captain who coached Portland for ten seasons (WCC Coach of the Year in 2009), was hired in July from Stanford's staff after Mike Martin left to be a Michigan assistant. He takes on a long climb: Brown went 9-18 and 3-11 last season, last in the league, and hasn't reached the NCAA tournament since 1986. Home is the Pizzitola Sports Center.

@@ -1,0 +1,1 @@
+Penn is 8-4, the preseason favorite and the Ivy's top-rated team, at about 130th to 145th nationally. Michael Zanoni scores 21.7 a game, and Power adds 17.4 points and 6.9 rebounds and set a Big 5 Classic record with 46 against Temple. Penn ranks 15th in the country in three-point percentage. Torvik projects 10-4 in the league. Ivy play opens Jan. 4 at Princeton.

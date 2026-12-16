@@ -1,0 +1,1 @@
+Townsend left for a fifth year at Stanford, Isaac Celiscar for Baylor and Samson Aletan for Providence. Captain Trevor Mullin (15.2 ppg) and Riley Fox (15.1) lead a 7-6 team that rates only about 190th: it shoots poorly, rarely gets to the free throw line, and close wins have flattered its record. Even so, Torvik projects 8-6 in the league.
