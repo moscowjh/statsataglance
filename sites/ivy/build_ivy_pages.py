@@ -1125,19 +1125,27 @@ def page_home(teams, S, games, now, as_of):
     # middle step before deciding whether Standings earns its own tab).
     body = ['<div class="jump"><a href="#standings">Standings ↓</a></div>']
 
-    # What's new comes first, above today's games (Jason, 2026-12-06). It
-    # names the game day it was written for (`<!-- for: YYYY-MM-DD -->`) and
-    # shows on that day only, so fresh scores never sit under yesterday's
-    # text. On a day without Ivy games the latest one stays up.
-    text, draft = read_ed("whats_new.md")
-    if text and not overnight and (ed_date("whats_new.md", "for") == today or not todays):
-        lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + f'What’s new in Ivy {SHORT_TAG}'
-        body.append(f'<div class="draft"><div class="lab">{lab}</div>'
+    # "This Week in Ivy WBB/MBB" comes first, above today's games (Jason,
+    # 2026-12-17; it replaced the daily "What's new"). It is a weekly box: a
+    # Monday preview of the week's big games, sometimes updated midweek. The
+    # file names the day it was written (`<!-- week: YYYY-MM-DD -->`) and shows
+    # for seven days from that date, overnight too, since it never talks about
+    # "tonight". An older file still on the daily `<!-- for: ... -->` line keeps
+    # the old rule: its day only (or a day without Ivy games), never overnight.
+    # No "draft" label, ever (Jason, 2026-12-15).
+    text, _ = read_ed("whats_new.md")
+    wk = ed_date("whats_new.md", "week")
+    if wk is not None:
+        show = wk <= today < wk + timedelta(days=7)
+    else:
+        show = not overnight and (ed_date("whats_new.md", "for") == today or not todays)
+    if text and show:
+        body.append(f'<div class="draft"><div class="lab">This Week in Ivy {SHORT_TAG}</div>'
                     f'<div class="ed">{md(text)}</div></div>')
     elif not MEN and not text and not (REF / "whats_new.md").exists():
-        # Men's has no What's new at all (Jason, 2026-12-09: men's editorial
-        # is takes and recaps only), so no generated placeholder either.
-        # No written note at all: fall back to the generated placeholder, labelled.
+        # Women's only: with no written note at all, fall back to the generated
+        # placeholder, labelled. Men's gets no placeholder; its box appears once
+        # men/whats_new.md is written (Jason, 2026-12-17: men's gets the box too).
         body.append('<div class="draft"><div class="lab"><b>Draft placeholder</b> · '
                     f'what’s new in Ivy {SHORT_TAG} — generated from the data, to be replaced '
                     'by a written note</div>'
@@ -1895,7 +1903,7 @@ def page_box(teams, S, g, box, as_of):
 # Markdown files, NOT in this script. The build renders whatever the file says;
 # a missing or empty file renders an honest empty slot, never generated filler.
 #
-#   reference/whats_new.md                 home page "What's new"
+#   reference/whats_new.md                 home page "This Week in Ivy WBB/MBB"
 #   reference/profiles/<school>-program.md history and identity — written once,
 #                                          true forever (WWC profile rules)
 #   reference/profiles/<school>-season.md  this season so far — refreshed by hand

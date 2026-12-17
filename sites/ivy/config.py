@@ -103,7 +103,7 @@ REFERENCE_DIR = _SITE_DIR / "reference" / "men" if MEN else _SITE_DIR / "referen
 #: Words that differ by side. Curly apostrophes, as the pages print them.
 GENDER_WORD = "Men’s" if MEN else "Women’s"          # "Ivy League Women’s Basketball"
 GENDER_WORD_LC = "men’s" if MEN else "women’s"       # "women’s basketball"
-SHORT_TAG = "MBB" if MEN else "WBB"                   # "What’s new in Ivy WBB"
+SHORT_TAG = "MBB" if MEN else "WBB"                   # "This Week in Ivy WBB"
 PRONOUN = "he" if MEN else "she"                      # "five and she’s out"
 
 #: Regulation periods: NCAA women play four 10-minute quarters, men two
