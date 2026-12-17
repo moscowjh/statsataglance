@@ -184,6 +184,16 @@ jobs:
         env:
           IVY_GENDER: men
 
+      # Same brief for the men's side, for the nightly run's men's takes and
+      # recaps (added 2026-12-14). Distinct markers so the reader can tell
+      # the two apart.
+      - name: Editorial brief (men's)
+        if: github.event_name == 'pull_request' || inputs.target == 'staging'
+        run: |
+          echo "=== MEN'S EDITORIAL BRIEF BEGIN ==="
+          cat sites/ivy/data/men/editorial_brief.json
+          echo "=== MEN'S EDITORIAL BRIEF END ==="
+
       - name: Men's preview as text
         if: github.event_name == 'pull_request'
         env:

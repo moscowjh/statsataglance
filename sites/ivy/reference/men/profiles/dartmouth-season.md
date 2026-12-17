@@ -1,0 +1,1 @@
+The Big Green is 6-5 and just won 87-75 at New Hampshire, but the ratings are blunt: about 290th nationally, with a defense in Division I's bottom 35. Sophomore Anton Strelnikov scores 14.2 a game in barely 18 minutes; Cameron McNamee (11.6) and Cam Hiatt (10.3) follow, and Lithuanian freshman Ernas Valauskas has had a 24-point night.

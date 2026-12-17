@@ -1,0 +1,1 @@
+Brett MacConnell, a first-time head coach, came in March from Stanford's staff, after an earlier stint as Princeton's associate head coach. He wants a simple offense and a defense played at full tilt. He inherits a team that went 11-16 and 5-9 last season and was picked last this fall. Home is Leede Arena.

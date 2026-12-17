@@ -1134,7 +1134,9 @@ def page_home(teams, S, games, now, as_of):
         lab = ('<b>Draft by Claude — awaiting Jason’s edit</b> · ' if draft else '') + f'What’s new in Ivy {SHORT_TAG}'
         body.append(f'<div class="draft"><div class="lab">{lab}</div>'
                     f'<div class="ed">{md(text)}</div></div>')
-    elif not text and not (REF / "whats_new.md").exists():
+    elif not MEN and not text and not (REF / "whats_new.md").exists():
+        # Men's has no What's new at all (Jason, 2026-12-09: men's editorial
+        # is takes and recaps only), so no generated placeholder either.
         # No written note at all: fall back to the generated placeholder, labelled.
         body.append('<div class="draft"><div class="lab"><b>Draft placeholder</b> · '
                     f'what’s new in Ivy {SHORT_TAG} — generated from the data, to be replaced '

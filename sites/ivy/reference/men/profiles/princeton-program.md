@@ -1,0 +1,1 @@
+Mitch Henderson, a Princeton guard in the 1990s, is in his 16th season and took the Tigers to the Sweet 16 in 2023. Last season slid to 9-20 and 5-9, out of Ivy Madness. Home is Jadwin Gymnasium, which hosts the Ivy opener against Penn on Jan. 4.
