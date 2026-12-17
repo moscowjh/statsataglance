@@ -156,30 +156,24 @@ jobs:
           cat sites/ivy/data/editorial_brief.json
           echo "=== EDITORIAL BRIEF END ==="
 
-      # ── Men's side: PREVIEW ONLY (added 2026-12-09) ─────────────────────────
-      # Men's is built on pull requests only, AFTER the women's build (which
-      # clears public/), into sites/ivy/public/men/. These steps never run on
-      # a push or a "Run workflow", so nothing men's reaches the deploy step
-      # below and the live site is unchanged. Going live: drop the `if:` on
-      # these steps (see config.py, MEN_PUBLIC). A men's fetch failure fails
-      # the preview check on purpose: it is the signal that the men's feed or
-      # team ids are wrong.
+      # ── Men's side (preview 2026-12-09, live since 2026-12-17) ──────────────
+      # Built on every run, AFTER the women's build (which clears public/),
+      # into sites/ivy/public/men/, so the deploy step ships both sides. A
+      # men's fetch failure fails the run like a women's one does (fail-loud:
+      # no stale pages), which also holds back that day's women's deploy.
       - name: Restore cached men's box scores
-        if: github.event_name == 'pull_request' || inputs.target == 'staging'
         uses: actions/cache@v6
         with:
           path: sites/ivy/data/men/raw/summaries
           key: ivy-men-summaries-${{ github.run_id }}
           restore-keys: ivy-men-summaries-
 
-      - name: Fetch ESPN data (men's, preview)
-        if: github.event_name == 'pull_request' || inputs.target == 'staging'
+      - name: Fetch ESPN data (men's)
         run: python sites/ivy/fetch_data.py
         env:
           IVY_GENDER: men
 
-      - name: Build pages (men's, preview)
-        if: github.event_name == 'pull_request' || inputs.target == 'staging'
+      - name: Build pages (men's)
         run: python sites/ivy/build_ivy_pages.py
         env:
           IVY_GENDER: men
@@ -188,7 +182,6 @@ jobs:
       # recaps (added 2026-12-14). Distinct markers so the reader can tell
       # the two apart.
       - name: Editorial brief (men's)
-        if: github.event_name == 'pull_request' || inputs.target == 'staging'
         run: |
           echo "=== MEN'S EDITORIAL BRIEF BEGIN ==="
           cat sites/ivy/data/men/editorial_brief.json

@@ -14,10 +14,10 @@ two can never read each other's files. Both build into the same public/
 directory; the women's build clears public/ first, so it must run BEFORE the
 men's build.
 
-MEN'S IS NOT LIVE. `MEN_PUBLIC` below is False, every men's page carries
-noindex, and ivy.yml builds men's on pull requests only (a no-deploy preview).
-Going live is: men's steps on every run in ivy.yml, MEN_PUBLIC = True, the
-sitemap made to cover both sides, and GENDER_SWITCH on for women too.
+MEN'S IS LIVE (joint launch with the redesign, 2026-12-17): ivy.yml builds
+both sides on every run, MEN_PUBLIC is True, the men's build writes its own
+sitemap at /men/sitemap.xml (listed in the women's robots.txt), and the
+Women's | Men's switch shows on both sides.
 
 The third LeagueConfig and the first NCAAW consumer of `core/`. Like WWC it
 diverges from the shared tokens on exactly one: `--accent`.
@@ -67,10 +67,9 @@ IVY = LeagueConfig(
 #: sitemap.xml, no noindex, no "prototype" tag. False = private preview (all
 #: crawlers blocked, every page noindex). Public since the Ivy soft launch;
 #: the other half of launch was deleting the Cloudflare Access app.
-#: Men's has its own switch, off until the men's launch: while False every
-#: men's page is noindex and the men's build leaves robots.txt and the
-#: sitemap (which are per host, and the women's build's) alone.
-MEN_PUBLIC = False
+#: Men's has its own switch, on since the men's launch (2026-12-17). While
+#: False every men's page is noindex and the men's build writes no sitemap.
+MEN_PUBLIC = True
 PUBLIC = MEN_PUBLIC if MEN else True
 
 #: STAGING (added 2026-12-09). IVY_STAGING=1 is set by ivy.yml only when
@@ -84,17 +83,17 @@ if STAGING:
     PUBLIC = False
 
 #: REDESIGN (added 2026-12-10): the "Ivy Hoops Report" look (report_style.py:
-#: cream paper, green Baskerville nameplate, pill Women's | Men's switch,
-#: four factors in the box score). On for staging builds only, so the live
-#: pages do not change until the joint launch sets this to True.
-REDESIGN = STAGING
+#: #: cream paper, green Baskerville nameplate, pill Women's | Men's switch,
+#: four factors in the box score). Staging only until the joint launch,
+#: live since 2026-12-17.
+REDESIGN = True
 
 #: Where this side lives on the site: "" for women's (the root), "/men".
 URL_PREFIX = "/men" if MEN else ""
 
-#: The Women's | Men's switch in the masthead. On for the men's preview only,
-#: so the women's pages do not change until the joint launch turns it on.
-GENDER_SWITCH = MEN or STAGING
+#: The Women's | Men's switch in the masthead, on both sides since the joint
+#: launch (2026-12-17).
+GENDER_SWITCH = True
 
 #: Editorial Markdown (see build_ivy_pages.py): reference/ for women's,
 #: reference/men/ for men's.

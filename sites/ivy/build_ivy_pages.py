@@ -47,7 +47,8 @@ from sag.render import chrome
 
 import report_style
 from config import (D1_PARENT_GROUP, GENDER_SWITCH, GENDER_WORD,
-                    GENDER_WORD_LC, IVY, IVY_TEAMS, MEN, PREV_SEASON, PRONOUN,
+                    GENDER_WORD_LC, IVY, IVY_TEAMS, MEN, MEN_PUBLIC,
+                    PREV_SEASON, PRONOUN,
                     PUBLIC, REDESIGN, REFERENCE_DIR, REG_PERIODS, SEASON_LABEL,
                     SHORT_NAME_OVERRIDES, SHORT_TAG, TZ, URL_PREFIX)
 
@@ -2315,11 +2316,20 @@ def main():
             n_prog += 1
     # PUBLIC (config.py) is the launch switch: robots, sitemap and the
     # per-page noindex in shell() all follow it.
+    if PUBLIC and MEN:
+        # Men's pages get their own sitemap under /men/, so the women's build
+        # (which owns /sitemap.xml and robots.txt) never has to know them.
+        today_iso = now.astimezone(ET).date().isoformat()
+        (OUT / "sitemap.xml").write_text(seo.sitemap_xml(
+            IVY, list(PAGES), {p: d or today_iso for p, d in PAGES.items()}))
     if PUBLIC and not MEN:
         today_iso = now.astimezone(ET).date().isoformat()
         seo.write_sitemap(IVY, list(PAGES),
                           {p: d or today_iso for p, d in PAGES.items()})
         seo.write_robots(IVY)
+        if MEN_PUBLIC:
+            with open(OUT / "robots.txt", "a") as f:
+                f.write(f"Sitemap: {seo.canonical_url(IVY, '/men/sitemap.xml')}\n")
         drafts = [n for n in ["whats_new.md"] + [f"profiles/{x.name}" for x in
                                                  sorted((REF / "profiles").glob("*.md"))]
                   if read_ed(n)[1]]
@@ -2328,9 +2338,8 @@ def main():
                   "(first line <!-- draft -->): " + ", ".join(drafts))
     elif not MEN:
         (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    # A men's build never writes robots.txt or the sitemap: both are per
-    # host, and the women's build (run first) owns them. Until the men's
-    # launch, men's pages are kept out of search by their own noindex.
+    # A men's build never writes robots.txt: it is per host, and the women's
+    # build (run first) owns it, listing /men/sitemap.xml once MEN_PUBLIC.
     (IVY.data_dir / "editorial_brief.json").write_text(
         json.dumps(editorial_brief(teams, S, games, summaries, now), indent=1))
     print(f"{len(games)} Ivy games: {n_box} box scores, {n_prog} programs → {OUT}")
