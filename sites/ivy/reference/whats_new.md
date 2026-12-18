@@ -1,2 +1,2 @@
-<!-- for: 2026-12-17 -->
-Columbia passed its toughest test in weeks, winning 85-84 in overtime at Fairfield, the No. 4 mid-major, for its eighth straight win. Hilke Feldrappe scored 18, and Mia Broom had 17 points and 6 assists. The Lions are off until Dec. 29. On Friday Penn returns from a nearly two-week break against William & Mary at the Palestra, and Dartmouth visits Rhode Island.
+<!-- week: 2026-12-18 -->
+Five Ivies play this weekend before the holiday lull. Penn, off since Dec. 6, plays twice at the Palestra: William & Mary (7-2) this morning and Binghamton on Saturday. Dartmouth visits Rhode Island tonight, Yale hosts Western Kentucky Saturday, and on Sunday Harvard hosts UC Davis and Cornell visits Monmouth (9-3). Columbia and Princeton are off until Dec. 29 and Jan. 1.
