@@ -1,2 +1,2 @@
-<!-- games: 2026-12-18 -->
-Penn beat William & Mary 73-57 behind Tina Njike's 19 points and 12 rebounds, and Dartmouth lost 76-42 at Rhode Island.
+<!-- games: 2026-12-19 -->
+Yale pulled away in the 4th quarter of a hard-fought contest to beat Western Kentucky 73-63 as Lea Vukic and Ciniya Moore scored 19 points each. The Bulldogs are 10-4 heading into the holiday break. Penn (11-3) rode a 2nd quarter surge to defeat Binghamton 63-53 in its final non-conference game. Mataya Gayle led the scoring with 16 points including 4 made threes. Next up is Princeton on January 5.
