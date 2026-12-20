@@ -208,6 +208,11 @@ class Game:
         self.time_valid = comp.get("timeValid", True)
         self.completed = bool(st.get("completed"))
         self.state = st.get("state")
+        # Postponed, canceled, suspended: the feed calls these "post" but not
+        # completed. Such a game is over without a result, so it is neither
+        # upcoming nor a final (UNCG at Cornell men, Nov 14, 2026, postponed
+        # and never made up, sat in the schedule as unplayed).
+        self.off = self.state == "post" and not self.completed
         self.status_detail = st.get("shortDetail") or st.get("detail") or ""
         self.neutral = bool(comp.get("neutralSite"))
         v = comp.get("venue") or {}
@@ -222,6 +227,14 @@ class Game:
         self.home = next((s for s in sides if s.home_away == "home"), sides[0])
         self.away = next((s for s in sides if s is not self.home), sides[-1])
         self.sides = (self.away, self.home)
+
+    @property
+    def upcoming(self):
+        return not self.completed and not self.off
+
+    @property
+    def off_label(self):
+        return esc(self.status_detail or "Not played")
 
     @property
     def ivy_ids(self):
@@ -409,7 +422,7 @@ class Season:
 
     def next_game(self, tid, after):
         return next((g for g in self.games_by_team.get(tid, [])
-                     if not g.completed and g.utc >= after), None)
+                     if g.upcoming and g.utc >= after), None)
 
     # ── per-game rates ──
     def team_rates(self, tid):
@@ -669,6 +682,7 @@ SITE_CSS = f"""\
   table.sched td.tv{{color:var(--muted);font-size:11.5px;white-space:nowrap;text-align:right}}
   table.sched td.r{{white-space:nowrap;text-align:right}}
   table.sched a.res{{text-decoration:none}}
+  table.sched a.res .bxl{{display:block;font-size:11px;text-decoration:underline}}
   table.sched .wl{{font-family:{MONO};font-weight:700;font-size:11px;margin-right:4px}}
   table.sched .ven{{color:var(--muted);font-size:11px;display:block}}
   table.sched tr.conf td:first-child{{box-shadow:inset 2px 0 0 var(--accent)}}
@@ -951,7 +965,7 @@ def table_scroll(inner):
             '</div></div>')
 
 
-def shell(path, title, body, description, as_of, extra_js=""):
+def shell(path, title, body, description, as_of, extra_js="", key_extra=()):
     nav = "".join(
         f'<a href="{p}"{" class=\"on\"" if (p == path or (p != HOME and path.startswith(p))) else ""}>{esc(l)}</a>'
         for p, l in NAV)
@@ -994,7 +1008,7 @@ def shell(path, title, body, description, as_of, extra_js=""):
 {mast}
 <nav>{nav}</nav>
 {body}
-{glossary_html()}{footer}<script>
+{glossary_html(key_extra)}{footer}<script>
 {chrome.SCROLL_FADE_JS}{extra_js}{ROSTER_SORT_JS if 'class="ros"' in body else ""}{beacon}</script>
 </body>
 </html>
@@ -1037,6 +1051,10 @@ def game_card(teams, S, g, show_date=False):
         left = "Final" + (f' / {esc(g.status_detail.split("/")[-1])}'
                           if "OT" in g.status_detail else "")
         go = "Box score →"
+    elif g.off:
+        # No page is built for a game that was not played: a plain card.
+        return (f'<div class="gc">{kick_html}{"".join(rows)}'
+                f'<div class="meta"><span>{g.off_label}</span><span></span></div></div>')
     else:
         left = tip(g, with_day=show_date) + (f" · {tv(g)}" if g.tv else "")
         go = "Game program →"
@@ -1097,7 +1115,7 @@ def narrative(teams, S, games, today):
         sents.append(f"{esc(r['name'])} of {IVY_TEAMS[t]} leads the league in scoring at "
                      f"{r['ppg']:.1f} points a game.")
     # Marquee: next ranked opponent within 7 days.
-    soon = [g for g in games if not g.completed
+    soon = [g for g in games if g.upcoming
             and today <= g.et_date <= today + timedelta(days=7)
             and any(s.rank for s in g.sides if s.tid not in IVY_TEAMS)]
     if soon:
@@ -1121,7 +1139,7 @@ def page_home(teams, S, games, now, as_of):
     # and the next games under dated headings, since "Tonight" or "Tomorrow"
     # would be wrong by 3 AM, and no What's new: the old one is stale and the
     # next one goes live with the morning publish.
-    overnight = now_et.hour < 5 or (now_et.hour >= 21 and all(g.completed for g in todays))
+    overnight = now_et.hour < 5 or (now_et.hour >= 21 and not any(g.upcoming for g in todays))
     # A jump to the standings, which sit at the bottom (Jason, 2026-12-05: a
     # middle step before deciding whether Standings earns its own tab).
     body = ['<div class="jump"><a href="#standings">Standings ↓</a></div>']
@@ -1156,11 +1174,11 @@ def page_home(teams, S, games, now, as_of):
         # The rest of the current block of games: Mon-Thu or Fri-Sun (Jason,
         # 2026-12-05). When the block is done, show the next block that has
         # games, so the list stays around half a dozen.
-        later = [g for g in games if not g.completed
+        later = [g for g in games if g.upcoming
                  and d < g.et_date <= block_end(d)]
         head = "Later this week"
         if not later:
-            rest = [g for g in games if not g.completed and g.et_date > d]
+            rest = [g for g in games if g.upcoming and g.et_date > d]
             if rest:
                 end = block_end(rest[0].et_date)
                 later = [g for g in rest if g.et_date <= end]
@@ -1178,7 +1196,7 @@ def page_home(teams, S, games, now, as_of):
             body.append(f'<h2 class="sec">Final scores · {day_label(d)}</h2>'
                         + (f'<div class="recap">{md(rc)}</div>' if rc else '')
                         + f'<div class="cards">{"".join(game_card(teams, S, g) for g in fin)}</div>')
-        up = [g for g in games if not g.completed and g.et_date >= today]
+        up = [g for g in games if g.upcoming and g.et_date >= today]
         if up:
             d = up[0].et_date
             nxt = [g for g in up if g.et_date == d]
@@ -1189,7 +1207,7 @@ def page_home(teams, S, games, now, as_of):
         # Then, on game nights, tonight's programs (Jason, 2026-12-03: the
         # audience is Ivy fans who don't follow the sport closely, and the game
         # program is what they come for — often from the arena).
-        game_night = any(not g.completed for g in todays)
+        game_night = any(g.upcoming for g in todays)
         if game_night:
             body.append('<h2 class="sec">Tonight<span class="aside">'
                         f'{day_label(today, long=True)}</span></h2>'
@@ -1219,7 +1237,7 @@ def page_home(teams, S, games, now, as_of):
         # Today's games stay in "Tonight" once final (with their score), rather
         # than vanishing until tomorrow's "Last night". On a game night that
         # section already sits just under What's new.
-        up = todays or [g for g in games if not g.completed and g.et_date > today]
+        up = [g for g in todays if not g.off] or [g for g in games if g.upcoming and g.et_date > today]
         if up:
             d = up[0].et_date
             nxt = [g for g in up if g.et_date == d]
@@ -1336,7 +1354,12 @@ def page_schedule(teams, S, games, now, as_of):
                     o = g.other(s.tid)
                     res = (f'<span class="wl">{"W" if s.winner else "L"}</span>'
                            f'{int(s.score)}–{int(o.score)}')
-                res = f'<a class="res" href="{game_path(g)}">{res}</a>'
+                # The score alone did not read as a link (Jason, 2026-12-20):
+                # an underlined "Box score" under it, as on the home page.
+                res = (f'<a class="res" href="{game_path(g)}">{res}'
+                       '<span class="bxl">Box score</span></a>')
+            elif g.off:
+                when, res = g.off_label, ""
             else:
                 when = tip(g, with_day=False)
                 res = f'<a href="{game_path(g)}">Program</a>'
@@ -1345,11 +1368,11 @@ def page_schedule(teams, S, games, now, as_of):
                 ven = "Neutral · " + ven
             rows.append(
                 f'<tr data-t="{keys}"{" class=\"conf\"" if g.conf else ""}'
-                f'{" data-done" if g.completed else ""}>'
+                f'{" data-done" if not g.upcoming else ""}>'
                 f'<td class="t">{when}</td>'
                 # Finished games drop the TV column (Jason, 2026-12-05).
                 + (f'<td colspan="2">{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
-                   if g.completed else
+                   if not g.upcoming else
                    f'<td>{matchup_html(teams, g)}<span class="ven">{esc(ven)}</span></td>'
                    f'<td class="tv">{tv(g)}</td>')
                 + f'<td class="r">{res}</td></tr>')
@@ -1540,8 +1563,21 @@ GLOSSARY = [
 ]
 
 
-def glossary_html():
-    rows = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in GLOSSARY)
+# Box-score column terms, added to the top of the key on box score pages only
+# (Jason, 2026-12-20: one place for every definition; they had sat in a note
+# under the player tables, below which the key repeated the rest).
+BOX_KEY = [
+    ("MIN · PTS · REB · AST", "Minutes, points, rebounds, assists."),
+    ("FG · 3PT · FT", "Field goals, three-pointers and free throws, made-tried."),
+    ("OR", "Offensive rebounds."),
+    ("TO · STL · BLK", "Turnovers, steals, blocks."),
+    ("PF", f"Personal fouls; five and {PRONOUN}’s out."),
+] + ([] if MEN else [("Plus-minus", "Not shown: NCAA women’s box scores do not carry it.")])
+
+
+def glossary_html(extra=()):
+    rows = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>"
+                   for k, v in list(extra) + GLOSSARY)
     return (f'<details class="key"><summary>What the numbers mean</summary>'
             f'<dl>{rows}</dl><p class="note">Season figures are worked out from '
             'ESPN box scores and may differ slightly from official statistics. A stat '
@@ -1884,10 +1920,6 @@ def page_box(teams, S, g, box, as_of):
         for t in (a, h):
             body.append(f'<h2 class="sec">{tlink(teams, t, teams[t].full)}</h2>'
                         + player_box_table(teams, t, box[t]))
-        body.append('<p class="note">MIN minutes · FG, 3PT, FT made-tried · OR offensive '
-                    f'rebounds · TO turnovers · PF fouls (five and {PRONOUN}’s out). '
-                    + ('' if MEN else 'NCAA women’s box scores carry no plus-minus. ') +
-                    'A stat ESPN did not carry shows as —, never as 0.</p>')
     w = g.home if g.home.winner else g.away
     l = g.other(w.tid)
     sc = lambda s: "" if s.score is None else f" {int(s.score)}"
@@ -1895,7 +1927,8 @@ def page_box(teams, S, g, box, as_of):
              f" — box score, {g.et.strftime('%b %-d, %Y')}")
     write(game_path(g), shell(game_path(g), title, "\n".join(body),
                               f"Box score: {ta.full} {connector(g)} {th.full}, "
-                              f"{day_label(g.et_date, long=True)}.", as_of))
+                              f"{day_label(g.et_date, long=True)}.", as_of,
+                              key_extra=BOX_KEY))
 
 
 # ══ Editorial files (Claude drafts, Jason edits) ═══════════════════════════
@@ -2016,7 +2049,7 @@ def home_venue(S, tid):
 def current_rank(S, tid, now):
     """AP rank as ESPN attaches it to the team's NEXT game, else its last."""
     gs = S.games_by_team.get(tid, [])
-    nxt = next((g for g in gs if not g.completed and g.utc >= now), None)
+    nxt = next((g for g in gs if g.upcoming and g.utc >= now), None)
     g = nxt or next((g for g in reversed(gs) if g.completed), None)
     return g.side(tid).rank if g else None
 
@@ -2085,10 +2118,12 @@ def team_schedule(teams, S, tid):
             res = (f'<a href="{game_path(g)}"><span class="wl">{wl}</span>'
                    f'{int(s.score)}–{int(o.score)}</a>')
             cls = wl
+        elif g.off:
+            res, cls = f'<span class="mu">{g.off_label}</span>', ""
         else:
             res = f'<span class="mu">{tip(g, with_day=False)}</span> <a href="{game_path(g)}">Program</a>'
             cls = ""
-        tvs = f' · {tv(g)}' if g.tv and not g.completed else ""
+        tvs = f' · {tv(g)}' if g.tv and g.upcoming else ""
         rows.append(f'<tr class="{cls}{" conf" if g.conf else ""}">'
                     f'<td class="d">{g.et.strftime("%a %b %-d")}</td>'
                     f'<td>{opp}<span class="ven">{esc(ven)}{tvs}</span></td>'
@@ -2252,7 +2287,7 @@ def editorial_brief(teams, S, games, summaries, now):
                           top={teams[s.tid].short if s.tid in teams else s.short:
                                top(box, s.tid) for s in g.sides if s.tid in IVY_TEAMS})
             out["finals"].append(g_info)
-        elif not g.completed and now - timedelta(hours=4) <= g.utc <= now + timedelta(days=4):
+        elif g.upcoming and now - timedelta(hours=4) <= g.utc <= now + timedelta(days=4):
             g_info.update(away=side(g, g.away, False), home=side(g, g.home, False),
                           tip_time_set=g.time_valid, state=g.state)
             out["upcoming"].append(g_info)
@@ -2311,7 +2346,7 @@ def main():
             page_box(teams, S, g, parse_box(summaries.get(g.id)), as_of)
             PAGES[game_path(g)] = g.et_date.isoformat()  # a final never changes
             n_box += 1
-        else:
+        elif not g.off:
             page_program(teams, S, rosters, scheds, g, as_of)
             n_prog += 1
     # PUBLIC (config.py) is the launch switch: robots, sitemap and the
