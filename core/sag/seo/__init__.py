@@ -35,7 +35,8 @@ def canonical_url(cfg, path):
 
 
 def social_tags(cfg, path, title, description, *, og_type="website",
-                card=None, image_alt=None, twitter_description=None):
+                card=None, image_alt=None, twitter_description=None,
+                site_name="statsataglance"):
     """Open Graph + Twitter tags for one page. Absolute URLs, per spec.
 
     THE social-tag function. Three emitters used to hand-roll this block and
@@ -63,10 +64,14 @@ def social_tags(cfg, path, title, description, *, og_type="website",
     and a bespoke og:image:alt. Flattening those to one string would have been
     a silent copy change on the live page, so they stay overridable and the
     default is the obvious one.
+
+    `site_name` lets a site with its own brand name itself in og:site_name
+    (the Ivy site, "Ivy off the Glass", 2026-12-21); the default keeps every
+    other site's bytes where they were.
     """
     tags = [
         f'<meta property="og:type" content="{esc(og_type)}">',
-        '<meta property="og:site_name" content="statsataglance">',
+        f'<meta property="og:site_name" content="{esc(site_name)}">',
         f'<meta property="og:title" content="{esc(title)}">',
         f'<meta property="og:description" content="{esc(description)}">',
         f'<meta property="og:url" content="{esc(canonical_url(cfg, path))}">',
@@ -104,7 +109,7 @@ ICON_FILES = (
 )
 
 
-def icon_tags(cfg):
+def icon_tags(cfg, theme_color="#0f0f0f"):
     """Favicon + home-screen icon + theme-color for one page.
 
     THE icon function — one helper so the five WNBA heads cannot drift the way
@@ -116,11 +121,12 @@ def icon_tags(cfg):
     files (WWC, today) emits nothing and its bytes do not move. A site gains
     icons the moment the files land, with no code change. `theme-color` rides
     along only when at least one icon does — it is part of the same set, and a
-    site without icons has not chosen one.
+    site without icons has not chosen one. `theme_color` is for a light site
+    (Ivy's cream paper); the default is the dark sites' near-black.
     """
     tags = [tag for name, tag in ICON_FILES if (cfg.public_dir / name).exists()]
     if tags:
-        tags.append('<meta name="theme-color" content="#0f0f0f">')
+        tags.append(f'<meta name="theme-color" content="{esc(theme_color)}">')
     return tags
 
 

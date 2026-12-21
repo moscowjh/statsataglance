@@ -82,11 +82,19 @@ STAGING = os.environ.get("IVY_STAGING", "").strip() == "1"
 if STAGING:
     PUBLIC = False
 
-#: REDESIGN (added 2026-12-10): the "Ivy Hoops Report" look (report_style.py:
+#: REDESIGN (added 2026-12-10): the newspaper look, now Ivy off the Glass (report_style.py:
 #: #: cream paper, green Baskerville nameplate, pill Women's | Men's switch,
 #: four factors in the box score). Staging only until the joint launch,
 #: live since 2026-12-17.
 REDESIGN = True
+
+#: NAMEPLATE (Jason, 2026-12-20): "crest" is the launch nameplate, with the
+#: backboard engraving in a ring between Ivy and Glass. "plain" is the italic
+#: nameplate alone, kept in reserve; switching back is this one line.
+NAMEPLATE = "crest"
+
+#: The brand, in titles, og:site_name and the nameplate's label.
+BRAND = "Ivy off the Glass"
 
 #: Where this side lives on the site: "" for women's (the root), "/men".
 URL_PREFIX = "/men" if MEN else ""

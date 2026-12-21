@@ -46,10 +46,10 @@ from sag import seo
 from sag.render import chrome
 
 import report_style
-from config import (D1_PARENT_GROUP, GENDER_SWITCH, GENDER_WORD,
+from config import (BRAND, D1_PARENT_GROUP, GENDER_SWITCH, GENDER_WORD,
                     GENDER_WORD_LC, IVY, IVY_TEAMS, MEN, MEN_PUBLIC,
                     PREV_SEASON, PRONOUN,
-                    PUBLIC, REDESIGN, REFERENCE_DIR, REG_PERIODS, SEASON_LABEL,
+                    NAMEPLATE, PUBLIC, REDESIGN, REFERENCE_DIR, REG_PERIODS, SEASON_LABEL,
                     SHORT_NAME_OVERRIDES, SHORT_TAG, TZ, URL_PREFIX)
 
 RAW = IVY.data_dir / "raw"
@@ -888,7 +888,7 @@ SITE_CSS = f"""\
 PAGE_CSS = (chrome.tokens_css(IVY.accent) + SITE_CSS
             + chrome.SCROLL_FADE_CSS + chrome.SITE_FOOTER_CSS)
 if REDESIGN:
-    # The "Ivy Hoops Report" layer goes last so it wins (report_style.py).
+    # The Ivy off the Glass layer goes last so it wins (report_style.py).
     PAGE_CSS += report_style.report_css(SANS, SERIF, MONO)
 
 #: The build's date in Eastern time, for the masthead's date line. Set by main().
@@ -965,15 +965,35 @@ def table_scroll(inner):
             '</div></div>')
 
 
+#: The nameplate config.NAMEPLATE picks: the crest (launch) or plain (reserve).
+NAMEPLATE_SVG = (report_style.NAMEPLATE_PLAIN_SVG if NAMEPLATE == "plain"
+                 else report_style.NAMEPLATE_CREST_SVG)
+
+#: Committed brand files (share card, icons, crest image), copied into
+#: public/ by the women's build, which owns the root. They must land before
+#: any page is written: seo.social_tags and seo.icon_tags only emit a tag for
+#: a file that is already there.
+BRAND_DIR = IVY.site_dir / "brand"
+
+
 def shell(path, title, body, description, as_of, extra_js="", key_extra=()):
     nav = "".join(
         f'<a href="{p}"{" class=\"on\"" if (p == path or (p != HOME and path.startswith(p))) else ""}>{esc(l)}</a>'
         for p, l in NAV)
-    social = "\n".join(seo.social_tags(IVY, path, title, description))
+    if REDESIGN:
+        # Brand in every title (2026-12-21): home leads with it, other pages
+        # end with it, the usual order for a tab or a search result.
+        if BRAND not in title:
+            title = f"{title} · {BRAND}"
+        social = "\n".join(seo.social_tags(IVY, path, title, description,
+                                           site_name=BRAND)
+                           + seo.icon_tags(IVY, theme_color=report_style.PAPER))
+    else:
+        social = "\n".join(seo.social_tags(IVY, path, title, description))
     if REDESIGN:
         # Nameplate, then "Ivy League basketball · <date>" (Jason, 2026-12-10).
-        mast = (f'<div class="mast">\n  <a class="np" href="{HOME}" aria-label="Ivy Hoops Report, '
-                f'{GENDER_WORD_LC} home">{report_style.NAMEPLATE_SVG}</a>\n'
+        mast = (f'<div class="mast">\n  <a class="np" href="{HOME}" aria-label="{BRAND}, '
+                f'{GENDER_WORD_LC} home">{NAMEPLATE_SVG}</a>\n'
                 f'  <div class="dl">Ivy League basketball · '
                 f'{TODAY:%A, %B} {TODAY.day}, {TODAY.year}</div>\n'
                 f'{gender_switch(path)}</div>')
@@ -1279,7 +1299,9 @@ def page_home(teams, S, games, now, as_of):
                                '<th class="n w">Opp</th><th class="n w">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>'))
-    write(HOME, shell(HOME, f"Ivy League {GENDER_WORD} Basketball 2026–27 — stats at a glance",
+    write(HOME, shell(HOME, (f"{BRAND} · Ivy League {GENDER_WORD} Basketball 2026–27"
+                             if REDESIGN else
+                             f"Ivy League {GENDER_WORD} Basketball 2026–27 — stats at a glance"),
                      "\n".join(body),
                      f"Scores, schedules and game programs for Ivy League {GENDER_WORD_LC} basketball.",
                      as_of))
@@ -2335,6 +2357,9 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
+    if REDESIGN and not MEN:
+        for f in sorted(BRAND_DIR.iterdir()):
+            shutil.copyfile(f, IVY.public_dir / f.name)
     page_home(teams, S, games, now, as_of)
     page_schedule(teams, S, games, now, as_of)
     page_teams_index(teams, S, rosters, now, as_of)
