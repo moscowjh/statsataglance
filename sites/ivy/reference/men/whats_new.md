@@ -1,3 +1,2 @@
-<!-- week: 2026-12-17 -->
-<!-- for: 2026-12-17 -->
-It's a quiet week before the holidays. Penn (8-4), the Ivy's top team in Bart Torvik's ratings, hosts Monmouth (1-11) on Saturday, and Yale hosts St. Joseph's of Brooklyn, a non-Division I team. On Sunday, Harvard (3-8) tries to turn its season around against Northern Kentucky (7-6), and Dartmouth hosts Sacred Heart.
+<!-- week: 2026-12-21 -->
+The men's race looks wide open. Four teams sit within 14 places of each other in the NET: Penn (146th), Cornell (158th), Columbia (159th) and Princeton (160th), with Yale close behind. ESPN's BPI bunches the same five between 145th and 165th. Penn, the defending tournament champion, has the shooters, making 40% of its threes, ninth in the country. Harvard (3-9) is the puzzle: Torvik rates its defense the league's best, but it can't score. A busy Tuesday tests Penn, Princeton, Brown and Harvard, which visits Saint Mary's (Calif.). Then comes a six-day pause before the final non-conference games in the last days of 2026. Ivy play begins Jan. 4.
