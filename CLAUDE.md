@@ -80,7 +80,9 @@ read it for step-level detail):
    recoverable with `--snapshot --date YYYY-MM-DD`, idempotent. **Run once per
    site** — rows are keyed `(date, site)` and this workflow snapshots BOTH
    sites, because it is the only writer of that shared file and pushes without
-   a rebase.
+   a rebase. **While this workflow is paused (since Nov 2026), `ivy.yml`'s
+   `usage` job is the writer instead**, for ivy, wnba and wwc, looking back 45
+   days. When the WNBA run is restored, drop wnba and wwc from that job.
 5. Bot commit → **`npx wrangler deploy` from inside the Action**.
 6. `post_to_bluesky.py` posts one leader category per day (fixed rotation) +
    last-night factoid, reading only our own `social_payload.json`.

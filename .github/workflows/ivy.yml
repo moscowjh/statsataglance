@@ -242,3 +242,72 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Usage rollup (added 2026-12-21). Appends each closed UTC day's usage to
+  # usage_history.jsonl, which outlives Analytics Engine's 90-day retention.
+  # build.yml used to be the file's only writer, but its daily run has been
+  # paused since mid-November, so nothing was recorded after 2026-11-12. While
+  # build.yml is paused, THIS job is the only writer, for all three sites.
+  #
+  # ⚠️ When build.yml's WNBA run is restored (NEXT item 1, ~April 2027), drop
+  # wnba and wwc from SITES below (build.yml snapshots both), and keep in
+  # mind that the two workflows then both append to this one file. They run
+  # an hour apart (10:07 vs 11:17 UTC), and every push here rebases first.
+  #
+  # A separate job, so only it gets write access, and only on main deploys.
+  # It never blocks the site: it runs after the deploy, and a failure here
+  # leaves the live site as the build job left it. It is idempotent and looks
+  # back 45 days, so a missed run (or the gap since November) fills itself
+  # in: recorded days are skipped without querying Cloudflare.
+  usage:
+    needs: build
+    if: github.event_name != 'pull_request' && inputs.target != 'staging' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: core/pyproject.toml
+
+      - name: Install dependencies
+        run: pip install -e core/
+
+      # `|| true` per call so one failed day cannot skip the rest: the default
+      # shell is `bash -e`. A day that fails is simply retried next run.
+      - name: Snapshot usage stats
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+          SITES: "ivy wnba wwc"
+        run: |
+          for back in $(seq 45 -1 1); do
+            day=$(date -u -d "$back days ago" +%F)
+            for site in $SITES; do
+              python usage_report.py --snapshot --site "$site" --date "$day" || true
+            done
+          done | grep -v "nothing to do" || true
+
+      # Pushes made with the workflow token do not start new workflow runs,
+      # and this file is outside every workflow's paths filter anyway.
+      - name: Commit usage history
+        run: |
+          git config user.name  "wnba-stats-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add usage_history.jsonl
+          if git diff --staged --quiet; then
+            echo "No new usage days."
+            exit 0
+          fi
+          git commit -m "Usage rollup: $(date -u +'%Y-%m-%d')"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 10
+          done
+          exit 1
