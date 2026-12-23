@@ -279,35 +279,42 @@ jobs:
       - name: Install dependencies
         run: pip install -e core/
 
-      # `|| true` per call so one failed day cannot skip the rest: the default
-      # shell is `bash -e`. A day that fails is simply retried next run.
-      - name: Snapshot usage stats
+      # Snapshot, commit and push in one loop, always starting from the
+      # LATEST main (not the commit that triggered this run). Two merges in
+      # quick succession start two runs; the second one's checkout predates
+      # the first one's rollup push, so it would re-append the same days and
+      # its rebase would conflict (first seen 2026-12-23). Resetting to
+      # origin/main makes the idempotency check read the current file, and a
+      # rejected push simply starts the loop again.
+      # Pushes made with the workflow token start no new workflow runs, and
+      # usage_history.jsonl is outside every workflow's paths filter anyway.
+      #
+      # `|| true` per snapshot call so one failed day cannot skip the rest:
+      # the default shell is `bash -e`. A day that fails is retried next run.
+      - name: Snapshot usage stats and push
         env:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
           SITES: "ivy wnba wwc"
         run: |
-          for back in $(seq 45 -1 1); do
-            day=$(date -u -d "$back days ago" +%F)
-            for site in $SITES; do
-              python usage_report.py --snapshot --site "$site" --date "$day" || true
-            done
-          done | grep -v "nothing to do" || true
-
-      # Pushes made with the workflow token do not start new workflow runs,
-      # and this file is outside every workflow's paths filter anyway.
-      - name: Commit usage history
-        run: |
           git config user.name  "wnba-stats-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add usage_history.jsonl
-          if git diff --staged --quiet; then
-            echo "No new usage days."
-            exit 0
-          fi
-          git commit -m "Usage rollup: $(date -u +'%Y-%m-%d')"
-          for i in 1 2 3; do
-            git pull --rebase && git push && exit 0
+          for attempt in 1 2 3; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            for back in $(seq 45 -1 1); do
+              day=$(date -u -d "$back days ago" +%F)
+              for site in $SITES; do
+                python usage_report.py --snapshot --site "$site" --date "$day" || true
+              done
+            done | grep -v "nothing to do" || true
+            git add usage_history.jsonl
+            if git diff --staged --quiet; then
+              echo "No new usage days."
+              exit 0
+            fi
+            git commit -q -m "Usage rollup: $(date -u +'%Y-%m-%d')"
+            git push origin HEAD:main && exit 0
             sleep 10
           done
           exit 1
