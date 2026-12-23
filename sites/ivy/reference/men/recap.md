@@ -1,2 +1,2 @@
-<!-- games: 2026-12-21 -->
-Cornell lost 70-66 at Monmouth (2-12), right in line with Torvik's coin-flip projection.
+<!-- games: 2026-12-22 -->
+Princeton made only one of 26 threes and never led in a 78-67 loss to Temple, its third loss to the Owls in 13 months. Jackson Hicke scored 20, 10 of them at the free-throw line. Penn handled American 73-57 behind TJ Power's 27 points and 13 rebounds. Brown let an 18-point halftime lead over Stony Brook slip away, then won 78-71 in overtime as Timmy Bollin scored 22, seven of them in the extra period. Harvard lost 87-72 at Saint Mary's in Moraga, California; Robert Hinton scored 22 and Jason Singleton 21.
