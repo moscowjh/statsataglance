@@ -68,7 +68,7 @@ _CSS = """\
     padding:6px 0 0;margin:26px 0 8px}
   h2.sec .aside{font-size:12px;letter-spacing:0}
   .pghd{font-family:$SERIF;font-size:21px;font-weight:700;margin:2px 0 4px}
-  .jump{text-align:left;margin:0 0 10px;font-size:12.5px}
+  .jump{text-align:right;margin:0 0 10px;font-size:12.5px}
   /* What's new: no box, the label set in the serif */
   .draft{border:0;background:none;padding:0;margin-top:6px}
   .draft .lab{font-family:$SERIF;font-size:21px;font-weight:700;letter-spacing:0;
