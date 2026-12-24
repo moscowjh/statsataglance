@@ -72,6 +72,8 @@ const ALLOWED_ORIGINS = [
   // Ivy (added 2026-12-10): women's at the root, men's under /men/, one site
   // id; men's page keys carry a "men/" prefix. The staging host never sends.
   "https://ivy-hoops.statsataglance.com",
+  // Ivy's main address from 2026-12-24; the host above now redirects here.
+  "https://ivyofftheglass.com",
 ];
 
 // Sites permitted in blob10. An unrecognised value is coerced to "unknown"

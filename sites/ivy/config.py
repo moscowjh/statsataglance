@@ -53,7 +53,10 @@ IVY = LeagueConfig(
     season="2027",
     site_dir=_SITE_DIR,
     display_name="Ivy MBB" if MEN else "Ivy WBB",
-    base_url="https://ivy-hoops.statsataglance.com",
+    # The main address since 2026-12-24: ivy-hoops.statsataglance.com 301s
+    # here (path and query kept) via a Redirect Rule in the statsataglance.com
+    # zone. Canonicals, sitemaps and share links all follow this value.
+    base_url="https://ivyofftheglass.com",
     cf_analytics_token=None,
     jersey_prefix="#",
     accent="#5FC98E",

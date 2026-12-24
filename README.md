@@ -14,7 +14,7 @@ can fork to publish a site for their own league is the goal.
 |---|---|---|
 | [wnba.statsataglance.com](https://wnba.statsataglance.com) | WNBA: games and box scores, standings, leaders, efficiency, team and player pages | Live. Offseason; daily builds resume with the 2027 season |
 | [wwc.statsataglance.com](https://wwc.statsataglance.com) | 2026 FIBA Women's Basketball World Cup (Berlin, Sept 4–13), with links from players' pages to their WNBA pages | Tournament complete; kept as a record |
-| [ivy-hoops.statsataglance.com](https://ivy-hoops.statsataglance.com) | Ivy League women's basketball: a game program for every game, box scores, schedules and team pages | New for the 2026–27 season |
+| [ivyofftheglass.com](https://ivyofftheglass.com) | Ivy off the Glass, Ivy League women's and men's basketball: a game program for every game, box scores, schedules and team pages | New for the 2026–27 season |
 
 ## What it does
 
