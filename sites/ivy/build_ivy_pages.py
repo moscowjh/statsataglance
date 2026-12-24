@@ -999,6 +999,10 @@ def shell(path, title, body, description, as_of, extra_js="", key_extra=()):
                 f'{gender_switch(path)}</div>')
         footer = ('<div class="site-footer">\n  <span class="sag">a statsataglance site</span>'
                   f' · data through {esc(as_of)}<br>\n'
+                  # Trademark knockout search (2026-12-22): say plainly that
+                  # the site is independent of the Ivy League.
+                  '  <span class="indep">Not affiliated with the Ivy League or '
+                  'its member schools.</span><br>\n'
                   + chrome.SITE_FOOTER_HTML.split("\n", 1)[1])
     else:
         mast = f"""<div class="mast">
