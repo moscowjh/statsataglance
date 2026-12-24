@@ -1303,12 +1303,19 @@ def page_home(teams, S, games, now, as_of):
                                '<th class="n w">Opp</th><th class="n w">Diff</th>'
                                '<th class="n">Strk</th><th>Next</th></tr></thead><tbody>'
                                + "".join(rows) + '</tbody></table>'))
-    write(HOME, shell(HOME, (f"{BRAND} · Ivy League {GENDER_WORD} Basketball 2026–27"
-                             if REDESIGN else
-                             f"Ivy League {GENDER_WORD} Basketball 2026–27 — stats at a glance"),
-                     "\n".join(body),
-                     f"Scores, schedules and game programs for Ivy League {GENDER_WORD_LC} basketball.",
-                     as_of))
+    # The site root (women's home) is the link people share, so its title
+    # and description cover both sides (Jason, 2026-12-24). Men's home keeps
+    # its own.
+    if REDESIGN and not MEN:
+        home_title = f"{BRAND} · Ivy League Basketball"
+        home_desc = ("Scores, schedules and game programs for Ivy League "
+                     "women's and men's basketball.")
+    else:
+        home_title = (f"{BRAND} · Ivy League {GENDER_WORD} Basketball 2026–27"
+                      if REDESIGN else
+                      f"Ivy League {GENDER_WORD} Basketball 2026–27 — stats at a glance")
+        home_desc = f"Scores, schedules and game programs for Ivy League {GENDER_WORD_LC} basketball."
+    write(HOME, shell(HOME, home_title, "\n".join(body), home_desc, as_of))
 
 
 # ══ Schedule ═══════════════════════════════════════════════════════════════
