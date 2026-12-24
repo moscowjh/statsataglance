@@ -120,7 +120,7 @@ docs/       engineering docs, shipped with the code they govern
 ```
 
 **Ivy (added 2026-11-11, public since the soft launch).** `ivy.yml` fetches ESPN NCAAW, builds
-`sites/ivy/public/` and deploys the `ivy-hoops` Worker on every push to main touching
+`sites/ivy/public/` and deploys the `ivy-hoops` Worker (custom domain ivyofftheglass.com since 2026-12-24; ivy-hoops.statsataglance.com 301s to it) on every push to main touching
 `sites/ivy/**` or `core/**`, and on "Run workflow". Unlike WWC it does NOT commit its
 build output (gitignored; every data pull rewrites ~170 game pages). It was behind
 Cloudflare Access until the soft launch; indexing follows `PUBLIC` in `sites/ivy/config.py`. Editorial

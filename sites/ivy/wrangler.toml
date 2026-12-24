@@ -1,7 +1,8 @@
 name = "ivy-hoops"
 compatibility_date = "2025-06-01"
 # Same posture as the other sites: the public URL is a Custom Domain
-# (ivy-hoops.statsataglance.com), so the name-bearing *.workers.dev URL is off.
+# (ivyofftheglass.com since 2026-12-24; ivy-hoops.statsataglance.com before,
+# now a 301 to it), so the name-bearing *.workers.dev URL is off.
 workers_dev = false
 
 # Serve the built static site — no Worker code. `directory` resolves relative
