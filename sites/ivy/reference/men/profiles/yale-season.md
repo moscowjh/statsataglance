@@ -1,1 +1,1 @@
-Yale (8-6) routed St. Joseph's of Brooklyn 100-50 on Saturday. Trevor Mullin and Riley Fox lead a team that lost three starters to high-major schools and plays one of the slowest paces in the country. ESPN's BPI rates Yale's defense the best in the Ivy.
+Yale (8-6) routed St. Joseph's of Brooklyn 100-50 in its last game. Riley Fox (15.2 points) and Trevor Mullin (14.3) lead a team that lost three starters to high-major schools and plays one of the slowest paces in the country. ESPN's BPI rates Yale's defense the best in the Ivy. Tuesday: at San Francisco.
