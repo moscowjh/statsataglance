@@ -1,4 +1,2 @@
-<!-- games: 2026-12-29 -->
-No. 5 Michigan State routed Penn 110-65, leading by as many as 53; the Spartans made 15 of 28 threes and outrebounded the Quakers 56-30. Stonehill upset Dartmouth 55-47 in Hanover as the Big Green shot 27% and made 5 of 30 threes; Anton Strelnikov scored 19. Harvard routed Bryant 75-51 behind Thomas Batties II (24 points) and Kenan Parrish (23). Brown held Maine to 34% shooting in a 62-46 win, with no Bear in double figures. Columbia won 80-75 at Albany as Connor Igoe had 17 points, 13 rebounds and 6 assists.
-
-A week after making 1 of 26 threes against Temple, Princeton made 19 of 43 at Saint Mary's and lost only 97-87, closer than Torvik's 17-point projection; freshman Christopher Kirkpatrick scored 30 and Jackson Hicke had 10 assists. Yale lost 77-61 at San Francisco, making 4 of 20 threes; Riley Fox scored 15.
+<!-- games: 2026-12-31 -->
+Gonzaga routed Cornell 112-66 in Spokane. The Big Red shot better from three than against Washington earlier in the week, but were outrebounded 52-30; Jax Abalos scored 15 and Quinn Gibson 13. Columbia closed its non-conference schedule by thrashing Division III Sarah Lawrence 112-52, with Josh Pratt scoring 14.
